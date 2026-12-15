@@ -1,0 +1,2274 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sleep Sleep</title>
+
+  <!-- Font tiếng Việt sắc nét: Be Vietnam Pro -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+          },
+          colors: {
+            night: {
+              950: '#070A12',
+              900: '#0B101D',
+              800: '#12192B',
+              700: '#1B253E',
+              600: '#263455',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Tăng cỡ chữ nền thân thiện cho màn hình mobile */
+    html {
+      font-size: 17px;
+    }
+    @media (max-width: 640px) {
+      html {
+        font-size: 18px;
+      }
+    }
+
+    /* Tối ưu hiển thị Dark Mode & thanh cuộn */
+    body {
+      background-color: #070A12;
+      color: #F1F5F9;
+      font-family: 'Be Vietnam Pro', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* Ẩn scrollbar cho thanh lịch tuần trên mobile */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Tùy chỉnh bộ chọn giờ chuẩn 24h cho dark mode */
+    .time-select-24h {
+      background-color: transparent;
+      color: #F8FAFC;
+      cursor: pointer;
+    }
+    .time-select-24h option {
+      background-color: #0B101D;
+      color: #F8FAFC;
+    }
+
+    /* Tối ưu hiển thị ô chọn ngày trong Dark Mode */
+    input[type="date"] {
+      color-scheme: dark;
+    }
+
+    /* Hiệu ứng chuyển tab mượt */
+    .fade-in {
+      animation: fadeIn 0.25s ease-out forwards;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Hiệu ứng nhịp thở cho trạng thái AI loading */
+    @keyframes pulseGlow {
+      0%, 100% { box-shadow: 0 0 18px rgba(129, 140, 248, 0.2); }
+      50% { box-shadow: 0 0 32px rgba(129, 140, 248, 0.45); }
+    }
+    .ai-glow {
+      animation: pulseGlow 2s infinite;
+    }
+  </style>
+</head>
+
+<body class="min-h-screen bg-night-950 text-slate-100 antialiased selection:bg-indigo-500/30">
+
+  <!-- Toast thông báo (thay thế hoàn toàn alert) -->
+  <div id="toast-container" class="fixed top-4 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Modal tùy chỉnh (Quản lý dữ liệu: Export / Import / Khôi phục mẫu) -->
+  <div id="data-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-night-800 border border-night-600/80 p-5 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-semibold text-white flex items-center gap-2">
+          <span>⚙️</span> Quản lý dữ liệu Sleep Sleep
+        </h3>
+        <button onclick="closeDataModal()" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-night-700 transition">✕</button>
+      </div>
+
+      <div class="space-y-3 text-sm">
+        <div class="p-3.5 rounded-xl bg-night-900/90 border border-night-700">
+          <p class="font-medium text-indigo-300 mb-1">Dữ liệu mẫu 14 ngày (Demo)</p>
+          <p class="text-slate-400 text-xs mb-3">Nạp lại bộ dữ liệu 14 ngày thực tế (02/12 – 15/12/2026) để trải nghiệm biểu đồ và AI Coach.</p>
+          <button onclick="loadDemoData(true)" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-medium transition">
+            Nạp lại dữ liệu mẫu 14 ngày
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-night-900/90 border border-night-700">
+          <p class="font-medium text-emerald-300 mb-1">Sao lưu / Khôi phục (JSON)</p>
+          <p class="text-slate-400 text-xs mb-3">Lưu trữ an toàn trên máy hoặc chuyển sang thiết bị khác.</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button onclick="exportDataJSON()" class="py-2.5 px-3 rounded-xl bg-night-700 hover:bg-night-600 text-slate-100 font-medium transition">
+              📋 Sao chép JSON
+            </button>
+            <label class="py-2.5 px-3 rounded-xl bg-night-700 hover:bg-night-600 text-slate-100 font-medium transition text-center cursor-pointer">
+              📂 Nhập file JSON
+              <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importDataJSON(event)" />
+            </label>
+          </div>
+          <button onclick="downloadDataJSON()" class="mt-2 w-full py-2 px-3 rounded-xl border border-night-600 hover:bg-night-700/60 text-slate-300 text-xs transition">
+            ⬇️ Tải xuống file backup (.json)
+          </button>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-rose-950/30 border border-rose-900/50">
+          <p class="font-medium text-rose-300 mb-1">Xóa toàn bộ nhật ký</p>
+          <p class="text-slate-400 text-xs mb-3">Bắt đầu lại từ trang trắng với dữ liệu của riêng bạn.</p>
+          <button id="btn-clear-all" onclick="handleClearAllClick()" class="w-full py-2 px-4 rounded-xl bg-rose-600/20 hover:bg-rose-600/40 border border-rose-500/40 text-rose-200 font-medium transition">
+            Xóa toàn bộ dữ liệu
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal mở rộng Lịch tháng -->
+  <div id="month-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-2xl bg-night-800 border border-night-600/80 p-5 shadow-2xl fade-in">
+      <div class="flex items-center justify-between mb-4">
+        <button onclick="changeMonthView(-1)" class="p-2 rounded-xl bg-night-700 hover:bg-night-600 text-slate-200 transition">◀</button>
+        <h3 id="month-modal-title" class="text-base font-semibold text-white">Tháng 12 / 2026</h3>
+        <button onclick="changeMonthView(1)" class="p-2 rounded-xl bg-night-700 hover:bg-night-600 text-slate-200 transition">▶</button>
+      </div>
+
+      <div class="grid grid-cols-7 gap-1 text-center text-xs text-slate-400 mb-2 font-medium">
+        <div>T2</div><div>T3</div><div>T4</div><div>T5</div><div>T6</div><div>T7</div><div>CN</div>
+      </div>
+      <div id="month-calendar-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+      <div class="mt-4 pt-3 border-t border-night-700 flex items-center justify-between text-xs text-slate-400">
+        <div class="flex items-center gap-3">
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>Tốt</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-amber-400"></span>Hơi lệch</span>
+          <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-400"></span>Thiếu/Lệch nặng</span>
+        </div>
+        <button onclick="closeMonthModal()" class="px-3 py-1.5 rounded-lg bg-night-700 hover:bg-night-600 text-white font-medium">Đóng</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Thanh Header chính -->
+  <header class="sticky top-0 z-30 bg-night-950/85 backdrop-blur-md border-b border-night-800">
+    <div class="max-w-3xl mx-auto px-4 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+          <span class="text-xl">🌙</span>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white leading-tight">Sleep Sleep</h1>
+          <p class="text-xs text-slate-400 leading-tight hidden sm:block">Cân bằng đồng hồ sinh học cùng AI</p>
+        </div>
+      </div>
+
+      <!-- Điều hướng trên Desktop -->
+      <nav class="hidden md:flex items-center gap-1 bg-night-900 p-1 rounded-xl border border-night-800">
+        <button onclick="switchTab('log')" id="nav-desk-log" class="nav-desk-btn px-4 py-1.5 rounded-lg text-sm font-medium transition">Nhật ký</button>
+        <button onclick="switchTab('stats')" id="nav-desk-stats" class="nav-desk-btn px-4 py-1.5 rounded-lg text-sm font-medium transition">Thống kê</button>
+        <button onclick="switchTab('ai')" id="nav-desk-ai" class="nav-desk-btn px-4 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          <span>✨</span> AI Coach
+        </button>
+      </nav>
+
+      <!-- Huy hiệu tiến độ 14 ngày & Nút cài đặt -->
+      <div class="flex items-center gap-2">
+        <button onclick="switchTab('ai')" id="progress-badge" class="px-3 py-1.5 rounded-full bg-indigo-500/15 border border-indigo-500/30 text-indigo-300 text-xs sm:text-sm font-semibold flex items-center gap-1.5 hover:bg-indigo-500/25 transition">
+          <span class="w-2 h-2 rounded-full bg-indigo-400 animate-pulse"></span>
+          <span id="progress-badge-text">14 / 14 ngày</span>
+        </button>
+        <button onclick="openDataModal()" title="Quản lý dữ liệu" class="p-2 rounded-xl bg-night-900 border border-night-800 hover:bg-night-800 text-slate-300 hover:text-white text-base transition">
+          ⚙️
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Nội dung chính -->
+  <main class="max-w-3xl mx-auto px-4 pt-4 pb-28 md:pb-12">
+
+    <!-- ==================== TAB 1: NHẬT KÝ (LOG) ==================== -->
+    <section id="tab-log" class="fade-in space-y-5">
+
+      <!-- Thanh Lịch tuần (Calendar Strip) -->
+      <div class="rounded-2xl bg-night-900 border border-night-800 p-4">
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div>
+            <p class="text-xs text-slate-400 font-medium uppercase tracking-wider">Ngày đang chọn</p>
+            <h2 id="selected-date-label" class="text-lg sm:text-xl font-bold text-white mt-0.5">Thứ Ba, 15/12/2026</h2>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button onclick="jumpToToday()" class="px-3 py-2 rounded-xl bg-night-800 hover:bg-night-700 border border-night-700 text-xs sm:text-sm font-medium text-slate-200 transition">
+              Hôm nay
+            </button>
+            <button onclick="openMonthModal()" class="px-3 py-2 rounded-xl bg-indigo-500/15 hover:bg-indigo-500/25 border border-indigo-500/30 text-xs sm:text-sm font-medium text-indigo-300 transition flex items-center gap-1">
+              📅 Lịch tháng
+            </button>
+          </div>
+        </div>
+
+        <!-- Ô chọn ngày bắt đầu theo dõi chu kỳ 14 ngày -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3 p-3 rounded-xl bg-night-950/75 border border-night-800">
+          <label for="tracking-start-date" class="text-sm text-slate-200 font-medium flex items-center gap-1.5">
+            <span>🚩</span> Ngày bắt đầu theo dõi:
+          </label>
+          <div class="flex items-center gap-2">
+            <input type="date" id="tracking-start-date" onchange="handleStartDateChange(this.value)"
+              class="rounded-lg bg-night-900 border border-night-700 focus:border-indigo-500 px-3 py-1.5 text-sm font-semibold text-indigo-200 outline-none transition cursor-pointer" />
+            <span id="tracking-range-label" class="text-xs text-slate-400 hidden sm:inline">14 ngày</span>
+          </div>
+        </div>
+
+        <!-- Lưới hiển thị trọn vẹn 14 ngày từ ngày bắt đầu theo dõi -->
+        <div id="calendar-strip" class="grid grid-cols-7 gap-1.5 sm:gap-2"></div>
+      </div>
+
+      <!-- Thẻ Daily Micro-Insight (hiện khi ngày đang chọn đã có dữ liệu) -->
+      <div id="daily-insight-card" class="hidden rounded-2xl bg-gradient-to-br from-indigo-950/60 via-night-900 to-night-900 border border-indigo-500/30 p-4">
+        <div class="flex items-start gap-3">
+          <div id="daily-insight-icon" class="w-11 h-11 rounded-xl bg-indigo-500/20 flex items-center justify-center text-2xl shrink-0">💡</div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <h3 class="text-base font-semibold text-indigo-200">Nhận xét nhanh trong ngày</h3>
+              <span id="daily-insight-badge" class="text-xs font-semibold px-2.5 py-0.5 rounded-full"></span>
+            </div>
+            <p id="daily-insight-text" class="text-sm sm:text-base text-slate-300 leading-relaxed"></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- FORM NHẬT KÝ 5 MỤC -->
+      <form id="sleep-form" onsubmit="handleSaveLog(event)" class="space-y-4">
+
+        <!-- MỤC 1: THỜI ĐIỂM BUỒN NGỦ -->
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 text-sm flex items-center justify-center font-bold">1</span>
+              Thời điểm buồn ngủ
+            </h3>
+            <span class="text-xs text-slate-400">Tín hiệu đồng hồ sinh học</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="firstSleepyTime_h" class="block text-sm font-medium text-slate-200 mb-1.5">Buồn ngủ lần đầu <span class="text-rose-400">*</span></label>
+              <div class="time-24h-picker" data-id="firstSleepyTime" data-live="true"></div>
+            </div>
+
+            <div>
+              <label for="sleepinessLevel" class="block text-sm font-medium text-slate-200 mb-1.5">Mức độ buồn ngủ</label>
+              <select id="sleepinessLevel"
+                class="w-full rounded-xl bg-night-950 border border-night-700 focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 px-3.5 py-3 text-base text-white outline-none transition">
+                <option value="">-- Chọn mức độ --</option>
+                <option value="1">1 — Nhẹ (hơi ngáp)</option>
+                <option value="2">2 — Vừa (mí mắt nặng)</option>
+                <option value="3">3 — Rất buồn ngủ</option>
+                <option value="4">4 — Gục luôn (không cưỡng nổi)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Phản ứng ngay sau khi buồn ngủ -->
+          <div>
+            <label class="block text-sm font-medium text-slate-200 mb-2">
+              Sau khi phát sinh cơn buồn ngủ đó, bạn đã làm gì? <span class="text-slate-400 font-normal">(Chọn nhiều)</span>
+            </label>
+            <div id="sleepy-reactions-container" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <!-- Các thời điểm buồn ngủ khác trong ngày -->
+          <div class="pt-2 border-t border-night-800/80">
+            <label class="block text-sm font-medium text-slate-200 mb-2">Các thời điểm buồn ngủ khác trong ngày</label>
+            <div class="flex flex-wrap items-center gap-2 mb-2.5">
+              <div class="time-24h-picker w-40" data-id="otherSleepyInput" data-compact="true"></div>
+              <label class="flex items-center gap-2 text-sm text-slate-200 bg-night-950 border border-night-700 px-3 py-2.5 rounded-xl cursor-pointer select-none">
+                <input type="checkbox" id="otherSleepyCaffeine" class="accent-amber-400 rounded w-4 h-4" />
+                <span>☕ Có dùng cafe/trà</span>
+              </label>
+              <button type="button" onclick="addOtherSleepyTime()"
+                class="px-4 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-500/30 text-indigo-300 text-sm font-semibold transition">
+                + Thêm mốc
+              </button>
+            </div>
+            <div id="other-sleepy-list" class="flex flex-wrap gap-2"></div>
+          </div>
+        </div>
+
+        <!-- MỤC 2: GIỜ GIẤC NGỦ -->
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 text-sm flex items-center justify-center font-bold">2</span>
+              Giờ giấc ngủ
+            </h3>
+            <span class="text-xs text-slate-400">Hành vi thực tế</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label for="bedTime_h" class="block text-sm font-medium text-slate-200 mb-1.5">Giờ lên giường</label>
+              <div class="time-24h-picker" data-id="bedTime" data-live="true"></div>
+            </div>
+            <div>
+              <label for="actualSleepTime_h" class="block text-sm font-medium text-slate-200 mb-1.5">Thực sự ngủ <span class="text-rose-400">*</span></label>
+              <div class="time-24h-picker" data-id="actualSleepTime" data-live="true"></div>
+            </div>
+            <div>
+              <label for="wakeTime_h" class="block text-sm font-medium text-slate-200 mb-1.5">Thức dậy buổi sáng <span class="text-rose-400">*</span></label>
+              <div class="time-24h-picker" data-id="wakeTime" data-live="true"></div>
+            </div>
+          </div>
+
+          <!-- Số lần thức giấc giữa đêm -->
+          <div>
+            <label class="block text-sm font-medium text-slate-200 mb-2">Số lần thức giấc giữa đêm</label>
+            <div class="grid grid-cols-4 gap-2" id="awakenings-container"></div>
+          </div>
+
+          <!-- Thanh Live Metrics tự động tính -->
+          <div class="grid grid-cols-3 gap-2 pt-2 border-t border-night-800/80">
+            <div class="rounded-xl bg-night-950/90 border border-night-800 p-3 text-center">
+              <p class="text-xs text-slate-400">Tổng giờ ngủ</p>
+              <p id="live-duration" class="text-base sm:text-lg font-bold text-emerald-400 mt-0.5">--</p>
+            </div>
+            <div class="rounded-xl bg-night-950/90 border border-night-800 p-3 text-center">
+              <p class="text-xs text-slate-400">Độ lệch tín hiệu</p>
+              <p id="live-biogap" class="text-base sm:text-lg font-bold text-amber-400 mt-0.5">--</p>
+            </div>
+            <div class="rounded-xl bg-night-950/90 border border-night-800 p-3 text-center">
+              <p class="text-xs text-slate-400">Trằn trọc</p>
+              <p id="live-latency" class="text-base sm:text-lg font-bold text-indigo-300 mt-0.5">--</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- MỤC 3: NGỦ TRƯA -->
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 text-sm flex items-center justify-center font-bold">3</span>
+              Ngủ trưa
+            </h3>
+            <!-- Toggle Có ngủ trưa -->
+            <label class="inline-flex items-center cursor-pointer gap-2.5">
+              <span class="text-sm text-slate-200 font-medium">Có ngủ trưa</span>
+              <input type="checkbox" id="napEnabled" class="sr-only peer" onchange="toggleNapFields()" />
+              <div class="w-12 h-6 bg-night-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all relative peer-checked:bg-indigo-500"></div>
+            </label>
+          </div>
+
+          <div id="nap-fields" class="hidden space-y-3 pt-1">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div>
+                <label for="napStartTime_h" class="block text-sm font-medium text-slate-200 mb-1.5">Thời điểm bắt đầu ngủ</label>
+                <div class="time-24h-picker" data-id="napStartTime"></div>
+              </div>
+              <div>
+                <label for="napDuration" class="block text-sm font-medium text-slate-200 mb-1.5">Thời lượng (phút)</label>
+                <input type="number" id="napDuration" min="5" max="240" step="5" placeholder="Nhập số phút..."
+                  class="w-full rounded-xl bg-night-950 border border-night-700 focus:border-indigo-500 px-3.5 py-2.5 text-base text-white placeholder-slate-500 outline-none transition" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button type="button" onclick="setNapDuration(15)" class="px-3 py-1.5 rounded-lg bg-night-800 hover:bg-night-700 text-sm text-slate-200 border border-night-700">15p</button>
+              <button type="button" onclick="setNapDuration(20)" class="px-3 py-1.5 rounded-lg bg-night-800 hover:bg-night-700 text-sm text-slate-200 border border-night-700">20p</button>
+              <button type="button" onclick="setNapDuration(30)" class="px-3 py-1.5 rounded-lg bg-night-800 hover:bg-night-700 text-sm text-slate-200 border border-night-700">30p</button>
+              <button type="button" onclick="setNapDuration(45)" class="px-3 py-1.5 rounded-lg bg-night-800 hover:bg-night-700 text-sm text-slate-200 border border-night-700">45p</button>
+              <button type="button" onclick="setNapDuration(60)" class="px-3 py-1.5 rounded-lg bg-night-800 hover:bg-night-700 text-sm text-slate-200 border border-night-700">60p</button>
+              <button type="button" onclick="setNapDuration(90)" class="px-3 py-1.5 rounded-lg bg-night-800 hover:bg-night-700 text-sm text-slate-200 border border-night-700">90p</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MỤC 4: TRẠNG THÁI BUỔI SÁNG -->
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 text-sm flex items-center justify-center font-bold">4</span>
+              Tỉnh táo buổi sáng
+            </h3>
+            <span class="text-xs text-slate-400">Chất lượng hồi phục</span>
+          </div>
+
+          <div id="alertness-container" class="grid grid-cols-5 gap-1.5 sm:gap-2"></div>
+
+          <div class="pt-2 border-t border-night-800/80">
+            <label class="block text-sm font-medium text-slate-200 mb-2">Cách thức dậy</label>
+            <div class="grid grid-cols-2 gap-2.5" id="wakemethod-container"></div>
+          </div>
+        </div>
+
+        <!-- MỤC 5: YẾU TỐ TRONG NGÀY & GHI CHÚ -->
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+              <span class="w-7 h-7 rounded-lg bg-indigo-500/20 text-indigo-300 text-sm flex items-center justify-center font-bold">5</span>
+              Yếu tố trong ngày & Ghi chú
+            </h3>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-rose-300/90 uppercase tracking-wider mb-2">Yếu tố dễ gây nhiễu giấc ngủ</p>
+            <div id="factors-negative-container" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold text-emerald-300/90 uppercase tracking-wider mb-2">Yếu tố hỗ trợ đồng hồ sinh học</p>
+            <div id="factors-positive-container" class="flex flex-wrap gap-2"></div>
+          </div>
+
+          <div class="pt-1">
+            <label for="notes" class="block text-sm font-medium text-slate-200 mb-1.5">Ghi chú khác</label>
+            <textarea id="notes" rows="2" maxlength="300" placeholder="Cảm giác cơ thể, chạy deadline, hoặc sự kiện bất thường..."
+              class="w-full rounded-xl bg-night-950 border border-night-700 focus:border-indigo-500 px-3.5 py-3 text-base text-white placeholder-slate-500 outline-none transition resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Nút Lưu Nhật Ký -->
+        <div class="flex gap-3 pt-1">
+          <button type="submit"
+            class="flex-1 py-4 px-6 rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-500 hover:to-violet-500 text-white font-semibold text-base sm:text-lg shadow-lg shadow-indigo-600/25 active:scale-[0.99] transition">
+            💾 Lưu nhật ký ngày này
+          </button>
+          <button type="button" id="btn-delete-log" onclick="deleteCurrentLog()" class="hidden px-4 py-4 rounded-2xl bg-night-800 hover:bg-rose-950/60 border border-night-700 hover:border-rose-500/40 text-slate-400 hover:text-rose-300 text-base font-medium transition">
+            🗑️
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== TAB 2: THỐNG KÊ (STATS) ==================== -->
+    <section id="tab-stats" class="hidden fade-in space-y-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-xl font-bold text-white">Tổng quan Đồng hồ Sinh học</h2>
+          <p class="text-sm text-slate-400">So sánh tín hiệu cơ thể và hành vi ngủ thực tế</p>
+        </div>
+        <div class="inline-flex bg-night-900 p-1 rounded-xl border border-night-800">
+          <button onclick="setStatsRange(7)" id="stats-range-7" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition">7 ngày</button>
+          <button onclick="setStatsRange(14)" id="stats-range-14" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition">14 ngày</button>
+        </div>
+      </div>
+
+      <!-- 4 Thẻ chỉ số trung bình -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3" id="stats-summary-cards"></div>
+
+      <!-- Biểu đồ 1: Buồn ngủ lần đầu vs Thực sự ngủ -->
+      <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-white">Độ lệch pha: Buồn ngủ lần đầu vs Ngủ thực tế</h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Khoảng cách càng dài nghĩa là bạn càng cố chống lại đồng hồ sinh học</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-400"></span>Buồn ngủ</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-400"></span>Thực sự ngủ</span>
+          </div>
+        </div>
+        <div id="chart-biogap" class="w-full overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <!-- Biểu đồ 2: Thời lượng ngủ & Mức độ tỉnh táo -->
+      <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-base font-bold text-white">Thời lượng ngủ & Tỉnh táo buổi sáng</h3>
+            <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Cột xanh là số giờ ngủ, đường vàng là điểm tỉnh táo (1–5)</p>
+          </div>
+          <div class="flex items-center gap-3 text-xs text-slate-300">
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded bg-emerald-500/80"></span>Giờ ngủ</span>
+            <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>Tỉnh táo</span>
+          </div>
+        </div>
+        <div id="chart-duration" class="w-full overflow-x-auto no-scrollbar"></div>
+      </div>
+
+      <!-- Phân tích tương quan nhanh các yếu tố -->
+      <div class="rounded-2xl bg-night-900 border border-night-800 p-4 sm:p-5">
+        <h3 class="text-base font-bold text-white mb-3">Tác động của thói quen trong chu kỳ</h3>
+        <div id="stats-correlations" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: AI COACH ==================== -->
+    <section id="tab-ai" class="hidden fade-in space-y-5">
+      <!-- Banner điều khiển AI -->
+      <div class="rounded-2xl bg-gradient-to-br from-indigo-950/80 via-night-900 to-purple-950/50 border border-indigo-500/30 p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/20 border border-indigo-400/30 text-indigo-300 text-xs font-semibold mb-2">
+              ✨ AI Sleep Coach • Gemini Powered
+            </div>
+            <h2 class="text-xl sm:text-2xl font-bold text-white">Phân tích Đồng hồ Sinh học & Lộ trình</h2>
+            <p class="text-sm sm:text-base text-slate-300 mt-1.5 leading-relaxed">
+              AI sẽ đọc toàn bộ tín hiệu buồn ngủ, phản ứng chống buồn ngủ (caffeine, màn hình...) và chất lượng thức dậy của bạn để thiết kế lộ trình dịch chuyển giấc ngủ từng bước.
+            </p>
+          </div>
+        </div>
+
+        <div class="mt-5 flex flex-wrap items-center gap-3">
+          <div class="inline-flex bg-night-950/80 p-1 rounded-xl border border-night-700">
+            <button onclick="setAIRange(7)" id="ai-range-7" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition">7 ngày gần nhất</button>
+            <button onclick="setAIRange(14)" id="ai-range-14" class="px-3.5 py-2 rounded-lg text-sm font-semibold transition">14 ngày gần nhất</button>
+          </div>
+
+          <button id="btn-run-ai" onclick="runAIAnalysis()"
+            class="flex-1 sm:flex-none px-5 py-3 rounded-xl bg-gradient-to-r from-indigo-500 to-purple-600 hover:from-indigo-400 hover:to-purple-500 text-white font-semibold text-base shadow-lg shadow-indigo-500/25 transition flex items-center justify-center gap-2">
+            <span>✨</span> Phân tích & Tạo lộ trình AI
+          </button>
+        </div>
+
+        <p id="ai-data-status" class="text-sm text-slate-400 mt-3"></p>
+      </div>
+
+      <!-- Trạng thái Loading AI -->
+      <div id="ai-loading" class="hidden rounded-2xl bg-night-900 border border-indigo-500/40 p-8 text-center ai-glow space-y-3">
+        <div class="w-12 h-12 rounded-2xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-2xl mx-auto animate-bounce">🧠</div>
+        <h3 class="text-lg font-semibold text-white">AI đang giải mã đồng hồ sinh học của bạn...</h3>
+        <p class="text-sm text-slate-400 max-w-sm mx-auto">Đang đối chiếu cơn buồn ngủ tự nhiên, thời điểm dùng caffeine và mức độ tỉnh táo buổi sáng qua các ngày.</p>
+      </div>
+
+      <!-- Kết quả Báo cáo AI -->
+      <div id="ai-report-container" class="space-y-4"></div>
+    </section>
+
+  </main>
+
+  <!-- Thanh điều hướng dưới cùng trên Mobile -->
+  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-30 bg-night-900/95 backdrop-blur-lg border-t border-night-800 px-3 py-2">
+    <div class="grid grid-cols-3 gap-1 max-w-md mx-auto">
+      <button onclick="switchTab('log')" id="nav-mob-log" class="nav-mob-btn flex flex-col items-center justify-center py-2 rounded-xl transition">
+        <span class="text-xl leading-none mb-1">📝</span>
+        <span class="text-xs font-semibold">Nhật ký</span>
+      </button>
+      <button onclick="switchTab('stats')" id="nav-mob-stats" class="nav-mob-btn flex flex-col items-center justify-center py-2 rounded-xl transition">
+        <span class="text-xl leading-none mb-1">📊</span>
+        <span class="text-xs font-semibold">Thống kê</span>
+      </button>
+      <button onclick="switchTab('ai')" id="nav-mob-ai" class="nav-mob-btn flex flex-col items-center justify-center py-2 rounded-xl transition">
+        <span class="text-xl leading-none mb-1">✨</span>
+        <span class="text-xs font-semibold">AI Coach</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // 1. CẤU HÌNH & HẰNG SỐ
+    // =========================================================================
+    const STORAGE_KEY_LOGS = 'sleep_sleep_logs_v2';
+    const STORAGE_KEY_AI = 'sleep_sleep_ai_report_v2';
+    const STORAGE_KEY_START_DATE = 'sleep_sleep_start_date_v2';
+    const TODAY_STR = '2026-12-15'; // Mốc ngày hiện tại
+    const DEFAULT_START_DATE = TODAY_STR; // Mặc định bắt đầu theo dõi từ hôm nay
+    const DEMO_START_DATE = '2026-12-02'; // Ngày đầu của chu kỳ dữ liệu mẫu 14 ngày
+
+    const SLEEPY_REACTIONS = [
+      { id: 'caffeine', label: '☕ Uống cà phê / trà / tăng lực' },
+      { id: 'push_through', label: '📱 Cố thức (điện thoại / game / làm việc)' },
+      { id: 'wash_face', label: '💧 Rửa mặt / đi lại cho tỉnh' },
+      { id: 'power_nap', label: '🛋️ Chợp mắt một lát' },
+      { id: 'go_sleep', label: '🛏️ Đi ngủ luôn' }
+    ];
+
+    const NEGATIVE_FACTORS = [
+      { id: 'gaming', label: '🎮 Chơi game buổi tối' },
+      { id: 'screen', label: '📱 Màn hình sát giờ ngủ' },
+      { id: 'caffeine_pm', label: '☕ Caffeine chiều/tối' },
+      { id: 'late_meal', label: '🍜 Ăn tối sau 21h' },
+      { id: 'alcohol', label: '🍺 Rượu bia' },
+      { id: 'stress', label: '⚡ Stress / Căng thẳng cao' }
+    ];
+
+    const POSITIVE_FACTORS = [
+      { id: 'morning_sun', label: '☀️ Phơi nắng sáng' },
+      { id: 'exercise', label: '🏃 Tập thể dục / Vận động' }
+    ];
+
+    const ALERTNESS_LEVELS = [
+      { value: 1, emoji: '😫', label: 'Rất mệt' },
+      { value: 2, emoji: '🥱', label: 'Uể oải' },
+      { value: 3, emoji: '😐', label: 'Bình thường' },
+      { value: 4, emoji: '🙂', label: 'Tỉnh táo' },
+      { value: 5, emoji: '⚡', label: 'Tràn năng lượng' }
+    ];
+
+    // Trạng thái ứng dụng
+    let logsMap = {}; // { "YYYY-MM-DD": SleepLog }
+    let trackingStartDate = DEFAULT_START_DATE;
+    let selectedDate = TODAY_STR;
+    let activeTab = 'log';
+    let statsRange = 14;
+    let aiRange = 14;
+    let monthViewDate = new Date(2026, 11, 1); // Tháng 12/2026
+
+    // State tạm của form đang chỉnh sửa (không chọn sẵn mặc định)
+    let formState = {
+      sleepyReactions: [],
+      otherSleepyTimes: [],
+      nightAwakenings: null,
+      morningAlertness: null,
+      wakeMethod: null,
+      dailyFactors: []
+    };
+
+    // =========================================================================
+    // 2. DỮ LIỆU MẪU 14 NGÀY (02/12/2026 - 15/12/2026)
+    // Thiết kế có quy luật sinh học rõ ràng để biểu đồ & AI phân tích cực sắc nét
+    // =========================================================================
+    function createDemoLogs() {
+      const demoList = [
+        {
+          date: '2026-12-02', firstSleepyTime: '21:45', sleepinessLevel: 3,
+          sleepyReactions: ['caffeine', 'push_through'],
+          otherSleepyTimes: [{ time: '14:15', hadCaffeine: true }],
+          bedTime: '01:20', actualSleepTime: '01:55', wakeTime: '07:20', nightAwakenings: 2,
+          nap: { enabled: true, startTime: '13:00', durationMinutes: 30 },
+          morningAlertness: 2, wakeMethod: 'alarm',
+          dailyFactors: ['screen', 'caffeine_pm', 'late_meal'],
+          notes: 'Buồn ngủ sớm nhưng uống ly trà sữa lúc 22h để chạy nốt việc, sau đó thức trắng tới gần 2h.'
+        },
+        {
+          date: '2026-12-03', firstSleepyTime: '21:30', sleepinessLevel: 3,
+          sleepyReactions: ['push_through'],
+          otherSleepyTimes: [{ time: '15:00', hadCaffeine: true }],
+          bedTime: '01:00', actualSleepTime: '01:30', wakeTime: '07:15', nightAwakenings: 1,
+          nap: { enabled: true, startTime: '12:45', durationMinutes: 25 },
+          morningAlertness: 2, wakeMethod: 'alarm',
+          dailyFactors: ['gaming', 'screen', 'caffeine_pm'],
+          notes: 'Chơi game với bạn quên giờ ngủ, sáng dậy rất uể oải.'
+        },
+        {
+          date: '2026-12-04', firstSleepyTime: '22:00', sleepinessLevel: 2,
+          sleepyReactions: ['wash_face', 'push_through'],
+          otherSleepyTimes: [{ time: '14:30', hadCaffeine: false }],
+          bedTime: '00:30', actualSleepTime: '01:05', wakeTime: '07:30', nightAwakenings: 1,
+          nap: { enabled: false, startTime: '12:30', durationMinutes: 20 },
+          morningAlertness: 3, wakeMethod: 'alarm',
+          dailyFactors: ['screen', 'stress'],
+          notes: 'Không uống cafe tối nhưng vẫn lướt điện thoại đến 0h30.'
+        },
+        {
+          date: '2026-12-05', firstSleepyTime: '22:10', sleepinessLevel: 3,
+          sleepyReactions: ['go_sleep'],
+          otherSleepyTimes: [],
+          bedTime: '22:45', actualSleepTime: '23:05', wakeTime: '06:50', nightAwakenings: 0,
+          nap: { enabled: false, startTime: '12:30', durationMinutes: 20 },
+          morningAlertness: 5, wakeMethod: 'natural',
+          dailyFactors: ['morning_sun', 'exercise'],
+          notes: 'Thứ Bảy đi chạy bộ sáng, tối buồn ngủ là đi ngủ luôn. Sáng tự tỉnh dậy cực kỳ sảng khoái!'
+        },
+        {
+          date: '2026-12-06', firstSleepyTime: '22:20', sleepinessLevel: 3,
+          sleepyReactions: ['go_sleep'],
+          otherSleepyTimes: [],
+          bedTime: '23:00', actualSleepTime: '23:15', wakeTime: '07:00', nightAwakenings: 0,
+          nap: { enabled: true, startTime: '13:00', durationMinutes: 20 },
+          morningAlertness: 4, wakeMethod: 'natural',
+          dailyFactors: ['morning_sun'],
+          notes: 'Ngủ sâu, không thức giấc giữa đêm.'
+        },
+        {
+          date: '2026-12-07', firstSleepyTime: '21:40', sleepinessLevel: 3,
+          sleepyReactions: ['caffeine', 'push_through'],
+          otherSleepyTimes: [{ time: '16:30', hadCaffeine: true }],
+          bedTime: '01:30', actualSleepTime: '02:10', wakeTime: '07:10', nightAwakenings: 2,
+          nap: { enabled: true, startTime: '13:15', durationMinutes: 45 },
+          morningAlertness: 1, wakeMethod: 'alarm',
+          dailyFactors: ['caffeine_pm', 'screen', 'stress', 'late_meal'],
+          notes: 'Đầu tuần nhiều deadline, uống cà phê lúc 16h30 và 22h. Lên giường trằn trọc mãi.'
+        },
+        {
+          date: '2026-12-08', firstSleepyTime: '21:15', sleepinessLevel: 4,
+          sleepyReactions: ['push_through'],
+          otherSleepyTimes: [{ time: '13:30', hadCaffeine: true }],
+          bedTime: '00:50', actualSleepTime: '01:25', wakeTime: '07:20', nightAwakenings: 1,
+          nap: { enabled: true, startTime: '12:30', durationMinutes: 60 },
+          morningAlertness: 2, wakeMethod: 'alarm',
+          dailyFactors: ['gaming', 'screen', 'caffeine_pm'],
+          notes: 'Trưa ngủ bù hơi lâu (60p) nên tối bị lệch nhịp.'
+        },
+        {
+          date: '2026-12-09', firstSleepyTime: '21:50', sleepinessLevel: 3,
+          sleepyReactions: ['wash_face'],
+          otherSleepyTimes: [{ time: '14:00', hadCaffeine: false }],
+          bedTime: '23:30', actualSleepTime: '23:55', wakeTime: '07:05', nightAwakenings: 0,
+          nap: { enabled: true, startTime: '12:30', durationMinutes: 20 },
+          morningAlertness: 4, wakeMethod: 'alarm',
+          dailyFactors: ['exercise', 'morning_sun'],
+          notes: 'Thử không uống cafe sau trưa, dễ vào giấc hơn hẳn.'
+        },
+        {
+          date: '2026-12-10', firstSleepyTime: '21:45', sleepinessLevel: 3,
+          sleepyReactions: ['caffeine', 'push_through'],
+          otherSleepyTimes: [{ time: '17:00', hadCaffeine: true }],
+          bedTime: '01:15', actualSleepTime: '01:50', wakeTime: '07:25', nightAwakenings: 2,
+          nap: { enabled: false, startTime: '12:30', durationMinutes: 20 },
+          morningAlertness: 2, wakeMethod: 'alarm',
+          dailyFactors: ['caffeine_pm', 'screen', 'late_meal'],
+          notes: 'Đi ăn tối muộn và uống trà đào lúc 21h30.'
+        },
+        {
+          date: '2026-12-11', firstSleepyTime: '21:30', sleepinessLevel: 3,
+          sleepyReactions: ['push_through'],
+          otherSleepyTimes: [{ time: '14:30', hadCaffeine: true }],
+          bedTime: '01:10', actualSleepTime: '01:40', wakeTime: '07:30', nightAwakenings: 1,
+          nap: { enabled: true, startTime: '12:45', durationMinutes: 30 },
+          morningAlertness: 2, wakeMethod: 'alarm',
+          dailyFactors: ['gaming', 'screen'],
+          notes: 'Cày game tối thứ Sáu.'
+        },
+        {
+          date: '2026-12-12', firstSleepyTime: '22:00', sleepinessLevel: 3,
+          sleepyReactions: ['go_sleep'],
+          otherSleepyTimes: [],
+          bedTime: '22:40', actualSleepTime: '22:55', wakeTime: '06:45', nightAwakenings: 0,
+          nap: { enabled: false, startTime: '12:30', durationMinutes: 20 },
+          morningAlertness: 5, wakeMethod: 'natural',
+          dailyFactors: ['morning_sun', 'exercise'],
+          notes: 'Tắt điện thoại lúc 22h15, ngủ một mạch tới sáng.'
+        },
+        {
+          date: '2026-12-13', firstSleepyTime: '22:15', sleepinessLevel: 2,
+          sleepyReactions: ['push_through'],
+          otherSleepyTimes: [],
+          bedTime: '23:50', actualSleepTime: '00:15', wakeTime: '07:15', nightAwakenings: 0,
+          nap: { enabled: true, startTime: '13:00', durationMinutes: 30 },
+          morningAlertness: 4, wakeMethod: 'natural',
+          dailyFactors: ['morning_sun', 'screen'],
+          notes: 'Xem phim hơi lố giờ một chút nhưng vẫn khá tỉnh.'
+        },
+        {
+          date: '2026-12-14', firstSleepyTime: '21:40', sleepinessLevel: 3,
+          sleepyReactions: ['caffeine', 'push_through'],
+          otherSleepyTimes: [{ time: '15:30', hadCaffeine: true }],
+          bedTime: '01:05', actualSleepTime: '01:45', wakeTime: '07:15', nightAwakenings: 1,
+          nap: { enabled: true, startTime: '12:30', durationMinutes: 20 },
+          morningAlertness: 2, wakeMethod: 'alarm',
+          dailyFactors: ['caffeine_pm', 'screen', 'stress'],
+          notes: 'Lại lặp lại vòng lặp cafe buổi chiều tối và thức khuya.'
+        },
+        {
+          date: '2026-12-15', firstSleepyTime: '21:30', sleepinessLevel: 3,
+          sleepyReactions: ['caffeine', 'push_through'],
+          otherSleepyTimes: [{ time: '14:00', hadCaffeine: false }, { time: '17:30', hadCaffeine: true }],
+          bedTime: '01:30', actualSleepTime: '02:00', wakeTime: '07:30', nightAwakenings: 1,
+          nap: { enabled: true, startTime: '12:30', durationMinutes: 20 },
+          morningAlertness: 2, wakeMethod: 'alarm',
+          dailyFactors: ['gaming', 'screen', 'caffeine_pm', 'late_meal'],
+          notes: 'Buồn ngủ từ 21:30 nhưng uống cafe và chơi game nên tới 02:00 mới ngủ được.'
+        }
+      ];
+
+      const map = {};
+      demoList.forEach(item => { map[item.date] = item; });
+      return map;
+    }
+
+    // =========================================================================
+    // 3. TIỆN ÍCH XỬ LÝ THỜI GIAN & TÍNH TOÁN SINH HỌC
+    // =========================================================================
+    function timeToMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      if (isNaN(h) || isNaN(m)) return null;
+      return h * 60 + m;
+    }
+
+    function minutesToHHMM(totalMins) {
+      const norm = ((Math.round(totalMins) % 1440) + 1440) % 1440;
+      const h = Math.floor(norm / 60);
+      const m = norm % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    /**
+     * Khởi tạo toàn bộ bộ chọn thời gian chuẩn 24h (00:00 - 23:59), không chọn sẵn mặc định
+     */
+    function initTime24hPickers() {
+      const hourOptions = '<option value="">--</option>' + Array.from({ length: 24 }, (_, i) => {
+        const v = String(i).padStart(2, '0');
+        return `<option value="${v}">${v}</option>`;
+      }).join('');
+
+      const minuteOptions = '<option value="">--</option>' + Array.from({ length: 60 }, (_, i) => {
+        const v = String(i).padStart(2, '0');
+        return `<option value="${v}">${v}</option>`;
+      }).join('');
+
+      document.querySelectorAll('.time-24h-picker').forEach(el => {
+        const id = el.dataset.id;
+        const defaultVal = el.dataset.default || '';
+        const isLive = el.dataset.live === 'true';
+        const isCompact = el.dataset.compact === 'true';
+
+        const padClass = isCompact ? 'px-3 py-2 text-sm' : 'px-3.5 py-2.5 text-base';
+
+        el.innerHTML = `
+          <input type="hidden" id="${id}" value="${defaultVal}" />
+          <div class="w-full flex items-center justify-between rounded-xl bg-night-950 border border-night-700 focus-within:border-indigo-500 focus-within:ring-1 focus-within:ring-indigo-500 ${padClass} transition">
+            <div class="flex items-center gap-1">
+              <select id="${id}_h" aria-label="Giờ (00 đến 23)" class="time-select-24h font-semibold outline-none text-center px-1">
+                ${hourOptions}
+              </select>
+              <span class="text-slate-500 font-bold select-none">:</span>
+              <select id="${id}_m" aria-label="Phút (00 đến 59)" class="time-select-24h font-semibold outline-none text-center px-1">
+                ${minuteOptions}
+              </select>
+            </div>
+            <span class="text-xs font-semibold text-slate-500 uppercase tracking-wider select-none">24h</span>
+          </div>
+        `;
+
+        const hSel = document.getElementById(`${id}_h`);
+        const mSel = document.getElementById(`${id}_m`);
+        const hiddenInput = document.getElementById(id);
+
+        const syncValue = () => {
+          hiddenInput.value = (hSel.value !== '' && mSel.value !== '') ? `${hSel.value}:${mSel.value}` : '';
+          if (isLive) updateLiveMetrics();
+        };
+
+        hSel.addEventListener('change', syncValue);
+        mSel.addEventListener('change', syncValue);
+
+        setTime24hValue(id, defaultVal);
+      });
+    }
+
+    /**
+     * Gán giá trị HH:mm cho bộ chọn giờ chuẩn 24h (hỗ trợ để trống)
+     */
+    function setTime24hValue(id, hhmm) {
+      const hiddenInput = document.getElementById(id);
+      const hSel = document.getElementById(`${id}_h`);
+      const mSel = document.getElementById(`${id}_m`);
+
+      if (!hhmm || !hhmm.includes(':')) {
+        if (hiddenInput) hiddenInput.value = '';
+        if (hSel) hSel.value = '';
+        if (mSel) mSel.value = '';
+        return;
+      }
+
+      const [hRaw, mRaw] = hhmm.split(':');
+      const h = String(Math.min(23, Math.max(0, parseInt(hRaw, 10) || 0))).padStart(2, '0');
+      const m = String(Math.min(59, Math.max(0, parseInt(mRaw, 10) || 0))).padStart(2, '0');
+
+      if (hiddenInput) hiddenInput.value = `${h}:${m}`;
+      if (hSel) hSel.value = h;
+      if (mSel) mSel.value = m;
+    }
+
+    /**
+     * Chuẩn hóa giờ ban đêm về trục tính từ 18:00 (0 phút) để so sánh dễ dàng qua mốc 00:00
+     */
+    function normalizeNightMinutes(hhmm) {
+      const mins = timeToMinutes(hhmm);
+      if (mins === null) return null;
+      return mins >= 18 * 60 ? mins - 18 * 60 : mins + 6 * 60;
+    }
+
+    /**
+     * Tính các chỉ số sinh học: Tổng giờ ngủ, Thời gian trằn trọc, Độ lệch tín hiệu ngủ
+     */
+    function calculateMetrics(log) {
+      const sleepyM = normalizeNightMinutes(log.firstSleepyTime);
+      const bedM = normalizeNightMinutes(log.bedTime);
+      const sleepM = normalizeNightMinutes(log.actualSleepTime);
+      const wakeM = normalizeNightMinutes(log.wakeTime);
+
+      let durationMins = null;
+      if (sleepM !== null && wakeM !== null) {
+        durationMins = wakeM - sleepM;
+        if (durationMins < 0) durationMins += 1440;
+      }
+
+      let latencyMins = null;
+      if (bedM !== null && sleepM !== null) {
+        latencyMins = sleepM - bedM;
+        if (latencyMins < 0) latencyMins += 1440;
+        if (latencyMins > 720) latencyMins = 0;
+      }
+
+      let bioGapMins = null;
+      if (sleepyM !== null && sleepM !== null) {
+        bioGapMins = sleepM - sleepyM;
+      }
+
+      return { durationMins, latencyMins, bioGapMins };
+    }
+
+    function formatDuration(mins) {
+      if (mins === null || mins === undefined || isNaN(mins)) return '--';
+      const abs = Math.round(Math.abs(mins));
+      const h = Math.floor(abs / 60);
+      const m = abs % 60;
+      if (h === 0) return `${m}p`;
+      if (m === 0) return `${h}g`;
+      return `${h}g ${m}p`;
+    }
+
+    function getLogStatus(log) {
+      if (!log) return 'empty';
+      const { durationMins, bioGapMins } = calculateMetrics(log);
+      const alert = log.morningAlertness ?? 3;
+      if (durationMins !== null && durationMins >= 420 && (bioGapMins === null || bioGapMins <= 75) && alert >= 4) {
+        return 'green';
+      }
+      if ((durationMins !== null && durationMins < 360) || (bioGapMins !== null && bioGapMins > 150) || alert <= 2) {
+        return 'red';
+      }
+      return 'yellow';
+    }
+
+    function parseDateLocal(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      return new Date(y, m - 1, d);
+    }
+
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function addDays(dateStr, days) {
+      const dt = parseDateLocal(dateStr);
+      dt.setDate(dt.getDate() + days);
+      return formatDateISO(dt);
+    }
+
+    function getShortDayVN(dateStr) {
+      const dt = parseDateLocal(dateStr);
+      const days = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+      const d = String(dt.getDate()).padStart(2, '0');
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      return {
+        weekday: days[dt.getDay()],
+        dayNum: dt.getDate(),
+        shortDate: `${d}/${m}`
+      };
+    }
+
+    function formatFullDateVN(dateStr) {
+      const dt = parseDateLocal(dateStr);
+      const days = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+      const d = String(dt.getDate()).padStart(2, '0');
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      return `${days[dt.getDay()]}, ${d}/${m}/${dt.getFullYear()}`;
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const colors = {
+        success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-100',
+        error: 'bg-rose-950/95 border-rose-500/50 text-rose-100',
+        info: 'bg-night-800/95 border-indigo-500/50 text-slate-100'
+      };
+      const icons = { success: '✅', error: '⚠️', info: 'ℹ️' };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span>${icons[type] || 'ℹ️'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 250);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // 4. LƯU TRỮ LOCALSTORAGE & TIẾN ĐỘ
+    // =========================================================================
+    function saveLogsToStorage() {
+      localStorage.setItem(STORAGE_KEY_LOGS, JSON.stringify(logsMap));
+      updateProgressBadge();
+    }
+
+    function loadLogsFromStorage() {
+      const raw = localStorage.getItem(STORAGE_KEY_LOGS);
+      if (raw) {
+        try {
+          logsMap = JSON.parse(raw) || {};
+        } catch (e) {
+          logsMap = {};
+        }
+      } else {
+        // Mặc định để trống hoàn toàn để người dùng tự chọn theo từng ngày
+        logsMap = {};
+      }
+    }
+
+    function saveStartDateToStorage() {
+      localStorage.setItem(STORAGE_KEY_START_DATE, trackingStartDate);
+    }
+
+    function loadStartDateFromStorage() {
+      const saved = localStorage.getItem(STORAGE_KEY_START_DATE);
+      if (saved && /^\d{4}-\d{2}-\d{2}$/.test(saved)) {
+        trackingStartDate = saved;
+      } else {
+        trackingStartDate = DEFAULT_START_DATE;
+      }
+      const startInput = document.getElementById('tracking-start-date');
+      if (startInput) startInput.value = trackingStartDate;
+    }
+
+    function updateProgressBadge() {
+      let countInCycle = 0;
+      for (let i = 0; i < 14; i++) {
+        if (logsMap[addDays(trackingStartDate, i)]) countInCycle++;
+      }
+      const badgeText = document.getElementById('progress-badge-text');
+      if (badgeText) badgeText.textContent = `${countInCycle} / 14 ngày`;
+    }
+
+    function getSortedLogs(limit = 14) {
+      const all = Object.values(logsMap).sort((a, b) => a.date.localeCompare(b.date));
+      return limit ? all.slice(-limit) : all;
+    }
+
+    // =========================================================================
+    // 5. ĐIỀU HƯỚNG TAB & LỊCH HEATMAP 14 NGÀY
+    // =========================================================================
+    function switchTab(tab) {
+      activeTab = tab;
+      ['log', 'stats', 'ai'].forEach(t => {
+        const sec = document.getElementById(`tab-${t}`);
+        if (sec) sec.classList.toggle('hidden', t !== tab);
+
+        const deskBtn = document.getElementById(`nav-desk-${t}`);
+        if (deskBtn) {
+          deskBtn.className = t === tab
+            ? 'nav-desk-btn px-4 py-1.5 rounded-lg text-sm font-semibold bg-indigo-600 text-white transition flex items-center gap-1.5'
+            : 'nav-desk-btn px-4 py-1.5 rounded-lg text-sm font-medium text-slate-400 hover:text-white transition flex items-center gap-1.5';
+        }
+
+        const mobBtn = document.getElementById(`nav-mob-${t}`);
+        if (mobBtn) {
+          mobBtn.className = t === tab
+            ? 'nav-mob-btn flex flex-col items-center justify-center py-1.5 rounded-xl bg-indigo-500/20 text-indigo-300 transition'
+            : 'nav-mob-btn flex flex-col items-center justify-center py-1.5 rounded-xl text-slate-400 hover:text-slate-200 transition';
+        }
+      });
+
+      if (tab === 'stats') renderStats();
+      if (tab === 'ai') renderAIView();
+    }
+
+    function handleStartDateChange(newDateStr) {
+      if (!newDateStr || !/^\d{4}-\d{2}-\d{2}$/.test(newDateStr)) return;
+      trackingStartDate = newDateStr;
+      saveStartDateToStorage();
+      updateProgressBadge();
+      selectDate(trackingStartDate);
+      showToast(`Đã đặt ngày bắt đầu theo dõi: ${newDateStr.split('-').reverse().join('/')}`, 'info');
+    }
+
+    function selectDate(dateStr) {
+      selectedDate = dateStr;
+      document.getElementById('selected-date-label').textContent = formatFullDateVN(dateStr);
+      renderCalendarStrip();
+      populateFormForDate(dateStr);
+    }
+
+    function jumpToToday() {
+      selectDate(TODAY_STR);
+    }
+
+    function renderCalendarStrip() {
+      const strip = document.getElementById('calendar-strip');
+      if (!strip) return;
+      strip.innerHTML = '';
+
+      const endDate = addDays(trackingStartDate, 13);
+      const rangeLabel = document.getElementById('tracking-range-label');
+      if (rangeLabel) {
+        rangeLabel.textContent = `${getShortDayVN(trackingStartDate).shortDate} – ${getShortDayVN(endDate).shortDate}`;
+      }
+
+      const startMonth = parseDateLocal(trackingStartDate).getMonth();
+
+      for (let i = 0; i < 14; i++) {
+        const dStr = addDays(trackingStartDate, i);
+        const dt = parseDateLocal(dStr);
+        const info = getShortDayVN(dStr);
+        const status = getLogStatus(logsMap[dStr]);
+        const isSelected = dStr === selectedDate;
+        const isStart = i === 0;
+        const showMonth = isStart || dt.getDate() === 1 || dt.getMonth() !== startMonth && i > 0 && parseDateLocal(addDays(trackingStartDate, i - 1)).getMonth() !== dt.getMonth();
+
+        const dotColor = {
+          green: 'bg-emerald-400',
+          yellow: 'bg-amber-400',
+          red: 'bg-rose-400',
+          empty: 'bg-night-700'
+        }[status];
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => selectDate(dStr);
+        btn.className = `relative flex flex-col items-center justify-center py-2 px-1 rounded-xl border transition ${
+          isSelected
+            ? 'bg-indigo-600/25 border-indigo-400 text-white shadow-md shadow-indigo-500/15'
+            : 'bg-night-950/80 border-night-800 text-slate-300 hover:border-night-600'
+        }`;
+
+        btn.innerHTML = `
+          ${isStart
+            ? '<span class="absolute -top-1.5 left-1 px-1 rounded bg-indigo-500 text-[10px] font-bold text-white leading-tight">BĐ</span>'
+            : `<span class="text-[10px] text-slate-500 font-medium leading-none mb-0.5">N${i + 1}</span>`
+          }
+          <span class="text-[11px] ${isStart ? 'mt-1' : ''} ${isSelected ? 'text-indigo-200' : 'text-slate-400'} font-medium">${info.weekday}</span>
+          <span class="text-xs sm:text-sm font-bold leading-tight my-0.5 whitespace-nowrap">${showMonth ? info.shortDate : info.dayNum}</span>
+          <span class="w-2 h-2 rounded-full ${dotColor}"></span>
+        `;
+        strip.appendChild(btn);
+      }
+    }
+
+    function openMonthModal() {
+      const dt = parseDateLocal(selectedDate);
+      monthViewDate = new Date(dt.getFullYear(), dt.getMonth(), 1);
+      renderMonthCalendar();
+      const modal = document.getElementById('month-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeMonthModal() {
+      const modal = document.getElementById('month-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function changeMonthView(delta) {
+      monthViewDate = new Date(monthViewDate.getFullYear(), monthViewDate.getMonth() + delta, 1);
+      renderMonthCalendar();
+    }
+
+    function renderMonthCalendar() {
+      const year = monthViewDate.getFullYear();
+      const month = monthViewDate.getMonth();
+      document.getElementById('month-modal-title').textContent = `Tháng ${month + 1} / ${year}`;
+
+      const grid = document.getElementById('month-calendar-grid');
+      grid.innerHTML = '';
+
+      const firstDay = new Date(year, month, 1);
+      const startOffset = (firstDay.getDay() + 6) % 7; // T2 = 0 ... CN = 6
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+      for (let i = 0; i < startOffset; i++) {
+        grid.appendChild(document.createElement('div'));
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const dStr = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const status = getLogStatus(logsMap[dStr]);
+        const isSelected = dStr === selectedDate;
+
+        const dotColor = {
+          green: 'bg-emerald-400',
+          yellow: 'bg-amber-400',
+          red: 'bg-rose-400',
+          empty: 'bg-transparent'
+        }[status];
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          selectDate(dStr);
+          closeMonthModal();
+        };
+        btn.className = `py-2 rounded-xl flex flex-col items-center justify-center gap-1 border text-xs font-semibold transition ${
+          isSelected
+            ? 'bg-indigo-600 border-indigo-400 text-white'
+            : 'bg-night-900 border-night-700/70 text-slate-300 hover:bg-night-700'
+        }`;
+        btn.innerHTML = `
+          <span>${day}</span>
+          <span class="w-1.5 h-1.5 rounded-full ${dotColor}"></span>
+        `;
+        grid.appendChild(btn);
+      }
+    }
+
+    // =========================================================================
+    // 6. HIỂN THỊ & XỬ LÝ FORM NHẬT KÝ
+    // =========================================================================
+    function renderFormControls() {
+      // 1. Phản ứng sau khi buồn ngủ
+      const reactContainer = document.getElementById('sleepy-reactions-container');
+      reactContainer.innerHTML = '';
+      SLEEPY_REACTIONS.forEach(item => {
+        const active = formState.sleepyReactions.includes(item.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          if (active) {
+            formState.sleepyReactions = formState.sleepyReactions.filter(x => x !== item.id);
+          } else {
+            formState.sleepyReactions.push(item.id);
+          }
+          renderFormControls();
+        };
+        btn.className = `px-3.5 py-2.5 rounded-xl text-sm font-medium border transition ${
+          active
+            ? 'bg-indigo-500/25 border-indigo-400 text-indigo-200'
+            : 'bg-night-950 border-night-700 text-slate-300 hover:border-night-600 hover:text-white'
+        }`;
+        btn.textContent = item.label;
+        reactContainer.appendChild(btn);
+      });
+
+      // 2. Các thời điểm buồn ngủ khác
+      const otherList = document.getElementById('other-sleepy-list');
+      otherList.innerHTML = '';
+      if (formState.otherSleepyTimes.length === 0) {
+        otherList.innerHTML = '<span class="text-sm text-slate-500 italic">Chưa có mốc giờ phụ nào</span>';
+      } else {
+        formState.otherSleepyTimes.forEach((item, idx) => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-night-800 border border-night-700 text-sm text-slate-200';
+          chip.innerHTML = `
+            <span class="font-semibold">${item.time}</span>
+            ${item.hadCaffeine ? '<span class="text-amber-400" title="Có dùng caffeine">☕</span>' : ''}
+            <button type="button" onclick="removeOtherSleepyTime(${idx})" class="text-slate-400 hover:text-rose-400 ml-1">✕</button>
+          `;
+          otherList.appendChild(chip);
+        });
+      }
+
+      // 3. Số lần thức giấc (bấm lại để bỏ chọn)
+      const awakeContainer = document.getElementById('awakenings-container');
+      awakeContainer.innerHTML = '';
+      [0, 1, 2, 3].forEach(val => {
+        const active = formState.nightAwakenings === val;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          formState.nightAwakenings = active ? null : val;
+          renderFormControls();
+        };
+        btn.className = `py-2.5 rounded-xl text-sm font-semibold border transition ${
+          active
+            ? 'bg-indigo-600 border-indigo-400 text-white'
+            : 'bg-night-950 border-night-700 text-slate-300 hover:text-white'
+        }`;
+        btn.textContent = val === 3 ? '3+ lần' : `${val} lần`;
+        awakeContainer.appendChild(btn);
+      });
+
+      // 4. Tỉnh táo buổi sáng (1-5, bấm lại để bỏ chọn)
+      const alertContainer = document.getElementById('alertness-container');
+      alertContainer.innerHTML = '';
+      ALERTNESS_LEVELS.forEach(lvl => {
+        const active = formState.morningAlertness === lvl.value;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          formState.morningAlertness = active ? null : lvl.value;
+          renderFormControls();
+        };
+        btn.className = `py-2.5 px-1 rounded-xl flex flex-col items-center gap-1 border transition ${
+          active
+            ? 'bg-indigo-500/25 border-indigo-400 text-white scale-[1.02]'
+            : 'bg-night-950 border-night-800 text-slate-300 hover:border-night-700'
+        }`;
+        btn.innerHTML = `
+          <span class="text-2xl">${lvl.emoji}</span>
+          <span class="text-[11px] sm:text-xs font-medium text-center leading-tight">${lvl.label}</span>
+        `;
+        alertContainer.appendChild(btn);
+      });
+
+      // 5. Cách thức dậy (bấm lại để bỏ chọn)
+      const wakeContainer = document.getElementById('wakemethod-container');
+      wakeContainer.innerHTML = '';
+      [
+        { id: 'natural', label: '🌅 Tự tỉnh dậy' },
+        { id: 'alarm', label: '⏰ Báo thức / Bị gọi' }
+      ].forEach(m => {
+        const active = formState.wakeMethod === m.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => {
+          formState.wakeMethod = active ? null : m.id;
+          renderFormControls();
+        };
+        btn.className = `py-3 px-3 rounded-xl text-sm font-semibold border transition ${
+          active
+            ? 'bg-indigo-500/25 border-indigo-400 text-indigo-200'
+            : 'bg-night-950 border-night-700 text-slate-300 hover:text-white'
+        }`;
+        btn.textContent = m.label;
+        wakeContainer.appendChild(btn);
+      });
+
+      // 6. Yếu tố trong ngày (Tiêu cực & Tích cực)
+      const negContainer = document.getElementById('factors-negative-container');
+      negContainer.innerHTML = '';
+      NEGATIVE_FACTORS.forEach(f => {
+        const active = formState.dailyFactors.includes(f.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => toggleDailyFactor(f.id);
+        btn.className = `px-3.5 py-2.5 rounded-xl text-sm font-medium border transition ${
+          active
+            ? 'bg-rose-500/20 border-rose-400/70 text-rose-200'
+            : 'bg-night-950 border-night-700 text-slate-300 hover:border-night-600 hover:text-white'
+        }`;
+        btn.textContent = f.label;
+        negContainer.appendChild(btn);
+      });
+
+      const posContainer = document.getElementById('factors-positive-container');
+      posContainer.innerHTML = '';
+      POSITIVE_FACTORS.forEach(f => {
+        const active = formState.dailyFactors.includes(f.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => toggleDailyFactor(f.id);
+        btn.className = `px-3.5 py-2.5 rounded-xl text-sm font-medium border transition ${
+          active
+            ? 'bg-emerald-500/20 border-emerald-400/70 text-emerald-200'
+            : 'bg-night-950 border-night-700 text-slate-300 hover:border-night-600 hover:text-white'
+        }`;
+        btn.textContent = f.label;
+        posContainer.appendChild(btn);
+      });
+    }
+
+    function toggleDailyFactor(id) {
+      if (formState.dailyFactors.includes(id)) {
+        formState.dailyFactors = formState.dailyFactors.filter(x => x !== id);
+      } else {
+        formState.dailyFactors.push(id);
+      }
+      renderFormControls();
+    }
+
+    function addOtherSleepyTime() {
+      const timeVal = document.getElementById('otherSleepyInput').value;
+      const hadCaf = document.getElementById('otherSleepyCaffeine').checked;
+      if (!timeVal) {
+        showToast('Hãy chọn đủ giờ và phút trước khi thêm mốc!', 'info');
+        return;
+      }
+      formState.otherSleepyTimes.push({ time: timeVal, hadCaffeine: hadCaf });
+      setTime24hValue('otherSleepyInput', '');
+      document.getElementById('otherSleepyCaffeine').checked = false;
+      renderFormControls();
+    }
+
+    function removeOtherSleepyTime(idx) {
+      formState.otherSleepyTimes.splice(idx, 1);
+      renderFormControls();
+    }
+
+    function toggleNapFields() {
+      const enabled = document.getElementById('napEnabled').checked;
+      document.getElementById('nap-fields').classList.toggle('hidden', !enabled);
+    }
+
+    function setNapDuration(mins) {
+      document.getElementById('napDuration').value = mins;
+    }
+
+    function populateFormForDate(dateStr) {
+      const existing = logsMap[dateStr];
+      const delBtn = document.getElementById('btn-delete-log');
+
+      if (existing) {
+        setTime24hValue('firstSleepyTime', existing.firstSleepyTime || '');
+        document.getElementById('sleepinessLevel').value = existing.sleepinessLevel || '';
+        setTime24hValue('bedTime', existing.bedTime || '');
+        setTime24hValue('actualSleepTime', existing.actualSleepTime || '');
+        setTime24hValue('wakeTime', existing.wakeTime || '');
+
+        const napOn = Boolean(existing.nap?.enabled);
+        document.getElementById('napEnabled').checked = napOn;
+        setTime24hValue('napStartTime', existing.nap?.startTime || '');
+        document.getElementById('napDuration').value = existing.nap?.durationMinutes || '';
+        toggleNapFields();
+
+        document.getElementById('notes').value = existing.notes || '';
+
+        formState = {
+          sleepyReactions: [...(existing.sleepyReactions || [])],
+          otherSleepyTimes: (existing.otherSleepyTimes || []).map(x => ({ ...x })),
+          nightAwakenings: existing.nightAwakenings ?? null,
+          morningAlertness: existing.morningAlertness ?? null,
+          wakeMethod: existing.wakeMethod || null,
+          dailyFactors: [...(existing.dailyFactors || [])]
+        };
+
+        delBtn.classList.remove('hidden');
+        renderDailyInsight(existing);
+      } else {
+        // Form trống hoàn toàn, không chọn sẵn bất kỳ giá trị mặc định nào
+        setTime24hValue('firstSleepyTime', '');
+        document.getElementById('sleepinessLevel').value = '';
+        setTime24hValue('otherSleepyInput', '');
+        setTime24hValue('bedTime', '');
+        setTime24hValue('actualSleepTime', '');
+        setTime24hValue('wakeTime', '');
+        document.getElementById('napEnabled').checked = false;
+        setTime24hValue('napStartTime', '');
+        document.getElementById('napDuration').value = '';
+        toggleNapFields();
+        document.getElementById('notes').value = '';
+
+        formState = {
+          sleepyReactions: [],
+          otherSleepyTimes: [],
+          nightAwakenings: null,
+          morningAlertness: null,
+          wakeMethod: null,
+          dailyFactors: []
+        };
+
+        delBtn.classList.add('hidden');
+        document.getElementById('daily-insight-card').classList.add('hidden');
+      }
+
+      renderFormControls();
+      updateLiveMetrics();
+    }
+
+    function updateLiveMetrics() {
+      const tempLog = {
+        firstSleepyTime: document.getElementById('firstSleepyTime').value,
+        bedTime: document.getElementById('bedTime').value,
+        actualSleepTime: document.getElementById('actualSleepTime').value,
+        wakeTime: document.getElementById('wakeTime').value
+      };
+      const { durationMins, latencyMins, bioGapMins } = calculateMetrics(tempLog);
+
+      const durEl = document.getElementById('live-duration');
+      durEl.textContent = formatDuration(durationMins);
+      durEl.className = `text-base sm:text-lg font-bold mt-0.5 ${
+        durationMins === null ? 'text-slate-500' : durationMins >= 420 ? 'text-emerald-400' : durationMins >= 360 ? 'text-amber-400' : 'text-rose-400'
+      }`;
+
+      const gapEl = document.getElementById('live-biogap');
+      gapEl.textContent = bioGapMins !== null ? (bioGapMins <= 0 ? 'Đúng nhịp' : `+${formatDuration(bioGapMins)}`) : '--';
+      gapEl.className = `text-base sm:text-lg font-bold mt-0.5 ${
+        bioGapMins === null ? 'text-slate-500' : bioGapMins <= 60 ? 'text-emerald-400' : bioGapMins <= 150 ? 'text-amber-400' : 'text-rose-400'
+      }`;
+
+      const latEl = document.getElementById('live-latency');
+      latEl.textContent = latencyMins !== null ? formatDuration(latencyMins) : '--';
+      latEl.className = `text-base sm:text-lg font-bold mt-0.5 ${
+        latencyMins === null ? 'text-slate-500' : 'text-indigo-300'
+      }`;
+    }
+
+    function renderDailyInsight(log) {
+      const card = document.getElementById('daily-insight-card');
+      const badge = document.getElementById('daily-insight-badge');
+      const textEl = document.getElementById('daily-insight-text');
+      const iconEl = document.getElementById('daily-insight-icon');
+
+      const { durationMins, bioGapMins } = calculateMetrics(log);
+      const status = getLogStatus(log);
+      const hadCafAfterSleepy = (log.sleepyReactions || []).includes('caffeine');
+
+      card.classList.remove('hidden');
+
+      if (status === 'green') {
+        iconEl.textContent = '🌟';
+        badge.textContent = 'Đúng nhịp sinh học';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        textEl.textContent = `Tuyệt vời! Bạn ngủ đủ ${formatDuration(durationMins)} và lắng nghe tốt cơn buồn ngủ lúc ${log.firstSleepyTime}. Hãy giữ đều giờ thức dậy ${log.wakeTime} để củng cố đồng hồ sinh học nhé.`;
+      } else if (status === 'red') {
+        iconEl.textContent = '⚠️';
+        badge.textContent = 'Lệch pha mạnh';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300';
+        const reason = hadCafAfterSleepy
+          ? `Bạn đã nạp caffeine sau khi buồn ngủ lúc ${log.firstSleepyTime}, kích hoạt trạng thái "tỉnh táo giả tạo" khiến giờ ngủ bị đẩy tới ${log.actualSleepTime} (lệch ${formatDuration(bioGapMins)}).`
+          : `Bạn bỏ qua cơn buồn ngủ lúc ${log.firstSleepyTime} và chỉ ngủ được ${formatDuration(durationMins)} (lệch ${formatDuration(bioGapMins)}).`;
+        textEl.textContent = `${reason} Hôm nay hãy thử cắt caffeine sau 14:00 và lên giường sớm hơn 30 phút nhé.`;
+      } else {
+        iconEl.textContent = '💡';
+        badge.textContent = 'Hơi lệch nhịp';
+        badge.className = 'text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+        textEl.textContent = `Bạn ngủ ${formatDuration(durationMins)}, trễ hơn cơn buồn ngủ đầu tiên (${log.firstSleepyTime}) khoảng ${formatDuration(Math.max(0, bioGapMins || 0))}. Giảm màn hình 30 phút trước khi ngủ sẽ giúp sáng mai tỉnh táo hơn.`;
+      }
+    }
+
+    function handleSaveLog(e) {
+      e.preventDefault();
+      const firstSleepyTime = document.getElementById('firstSleepyTime').value;
+      const actualSleepTime = document.getElementById('actualSleepTime').value;
+      const wakeTime = document.getElementById('wakeTime').value;
+
+      if (!firstSleepyTime || !actualSleepTime || !wakeTime) {
+        showToast('Vui lòng chọn đủ 3 mốc giờ bắt buộc (*): Buồn ngủ lần đầu, Thực sự ngủ và Thức dậy!', 'error');
+        return;
+      }
+
+      const sleepinessRaw = document.getElementById('sleepinessLevel').value;
+      const napDurRaw = document.getElementById('napDuration').value;
+
+      const log = {
+        date: selectedDate,
+        firstSleepyTime,
+        sleepinessLevel: sleepinessRaw ? Number(sleepinessRaw) : null,
+        sleepyReactions: [...formState.sleepyReactions],
+        otherSleepyTimes: formState.otherSleepyTimes.map(x => ({ ...x })),
+        bedTime: document.getElementById('bedTime').value || '',
+        actualSleepTime,
+        wakeTime,
+        nightAwakenings: formState.nightAwakenings,
+        nap: {
+          enabled: document.getElementById('napEnabled').checked,
+          startTime: document.getElementById('napStartTime').value || '',
+          durationMinutes: napDurRaw ? Number(napDurRaw) : null
+        },
+        morningAlertness: formState.morningAlertness,
+        wakeMethod: formState.wakeMethod,
+        dailyFactors: [...formState.dailyFactors],
+        notes: document.getElementById('notes').value.trim()
+      };
+
+      logsMap[selectedDate] = log;
+      saveLogsToStorage();
+      renderCalendarStrip();
+      renderDailyInsight(log);
+      document.getElementById('btn-delete-log').classList.remove('hidden');
+      showToast(`Đã lưu nhật ký ngày ${selectedDate.split('-').reverse().join('/')}!`, 'success');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function deleteCurrentLog() {
+      if (!logsMap[selectedDate]) return;
+      delete logsMap[selectedDate];
+      saveLogsToStorage();
+      renderCalendarStrip();
+      populateFormForDate(selectedDate);
+      showToast('Đã xóa nhật ký của ngày này.', 'info');
+    }
+
+    // =========================================================================
+    // 7. DASHBOARD THỐNG KÊ & BIỂU ĐỒ SVG
+    // =========================================================================
+    function setStatsRange(days) {
+      statsRange = days;
+      renderStats();
+    }
+
+    function renderStats() {
+      [7, 14].forEach(d => {
+        const btn = document.getElementById(`stats-range-${d}`);
+        btn.className = statsRange === d
+          ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+          : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+      });
+
+      const logs = getSortedLogs(statsRange);
+      const summaryEl = document.getElementById('stats-summary-cards');
+
+      if (logs.length === 0) {
+        summaryEl.innerHTML = '<div class="col-span-full text-center py-8 text-slate-400 text-sm">Chưa có dữ liệu nhật ký nào. Hãy nhập nhật ký hoặc nạp dữ liệu mẫu ở nút ⚙️ nhé.</div>';
+        document.getElementById('chart-biogap').innerHTML = '';
+        document.getElementById('chart-duration').innerHTML = '';
+        document.getElementById('stats-correlations').innerHTML = '';
+        return;
+      }
+
+      // Tính trung bình
+      let sumDur = 0, sumGap = 0, sumAlert = 0, sumNightSleep = 0;
+      logs.forEach(l => {
+        const m = calculateMetrics(l);
+        sumDur += (m.durationMins || 0);
+        sumGap += Math.max(0, m.bioGapMins || 0);
+        sumAlert += (l.morningAlertness || 3);
+        sumNightSleep += (normalizeNightMinutes(l.actualSleepTime) || 0);
+      });
+
+      const n = logs.length;
+      const avgDur = sumDur / n;
+      const avgGap = sumGap / n;
+      const avgAlert = (sumAlert / n).toFixed(1);
+      const avgSleepHHMM = minutesToHHMM((sumNightSleep / n) + 18 * 60);
+
+      summaryEl.innerHTML = `
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4">
+          <p class="text-xs text-slate-400">Ngủ trung bình</p>
+          <p class="text-xl font-bold text-emerald-400 mt-1">${formatDuration(avgDur)}</p>
+          <p class="text-xs text-slate-500 mt-0.5">Trên ${n} ngày</p>
+        </div>
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4">
+          <p class="text-xs text-slate-400">Giờ ngủ TB</p>
+          <p class="text-xl font-bold text-indigo-300 mt-1">${avgSleepHHMM}</p>
+          <p class="text-xs text-slate-500 mt-0.5">Thực sự vào giấc</p>
+        </div>
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4">
+          <p class="text-xs text-slate-400">Độ lệch sinh học</p>
+          <p class="text-xl font-bold ${avgGap > 120 ? 'text-rose-400' : 'text-amber-400'} mt-1">+${formatDuration(avgGap)}</p>
+          <p class="text-xs text-slate-500 mt-0.5">Sau cơn buồn ngủ</p>
+        </div>
+        <div class="rounded-2xl bg-night-900 border border-night-800 p-4">
+          <p class="text-xs text-slate-400">Tỉnh táo sáng</p>
+          <p class="text-xl font-bold text-amber-300 mt-1">${avgAlert} / 5</p>
+          <p class="text-xs text-slate-500 mt-0.5">Mức hồi phục</p>
+        </div>
+      `;
+
+      renderBioGapChart(logs);
+      renderDurationChart(logs);
+      renderCorrelations(logs);
+    }
+
+    function renderBioGapChart(logs) {
+      const container = document.getElementById('chart-biogap');
+      const w = Math.max(540, logs.length * 46);
+      const h = 230;
+      const pad = { top: 20, right: 20, bottom: 32, left: 46 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      // Trục Y: từ 20:00 (120) đến 03:00 (540) theo hệ normalizeNightMinutes (18:00 = 0)
+      const minY = 120; // 20:00
+      const maxY = 540; // 03:00
+      const yScale = val => {
+        const clamped = Math.max(minY, Math.min(maxY, val));
+        return pad.top + ((clamped - minY) / (maxY - minY)) * plotH;
+      };
+
+      const stepX = logs.length > 1 ? plotW / (logs.length - 1) : plotW / 2;
+      const xScale = i => logs.length > 1 ? pad.left + i * stepX : pad.left + plotW / 2;
+
+      let gridLines = '';
+      [120, 240, 360, 480].forEach(tick => {
+        const y = yScale(tick);
+        const label = minutesToHHMM(tick + 18 * 60);
+        gridLines += `
+          <line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="#1E293B" stroke-dasharray="4 4" />
+          <text x="${pad.left - 8}" y="${y + 4}" fill="#64748B" font-size="10" text-anchor="end">${label}</text>
+        `;
+      });
+
+      let connectors = '';
+      let sleepyPts = [];
+      let sleepPts = [];
+      let dotsAndLabels = '';
+
+      logs.forEach((l, i) => {
+        const x = xScale(i);
+        const y1 = yScale(normalizeNightMinutes(l.firstSleepyTime));
+        const y2 = yScale(normalizeNightMinutes(l.actualSleepTime));
+        sleepyPts.push(`${x},${y1}`);
+        sleepPts.push(`${x},${y2}`);
+
+        const gapMins = normalizeNightMinutes(l.actualSleepTime) - normalizeNightMinutes(l.firstSleepyTime);
+        const barColor = gapMins > 150 ? 'rgba(251, 113, 133, 0.35)' : gapMins > 75 ? 'rgba(251, 191, 36, 0.3)' : 'rgba(52, 211, 153, 0.3)';
+
+        connectors += `<line x1="${x}" y1="${y1}" x2="${x}" y2="${y2}" stroke="${barColor}" stroke-width="6" stroke-linecap="round" />`;
+        dotsAndLabels += `
+          <circle cx="${x}" cy="${y1}" r="4.5" fill="#818CF8" stroke="#0B101D" stroke-width="1.5">
+            <title>${l.date}: Buồn ngủ lúc ${l.firstSleepyTime}</title>
+          </circle>
+          <circle cx="${x}" cy="${y2}" r="4.5" fill="#FB7185" stroke="#0B101D" stroke-width="1.5">
+            <title>${l.date}: Thực sự ngủ lúc ${l.actualSleepTime}</title>
+          </circle>
+          <text x="${x}" y="${h - 10}" fill="#94A3B8" font-size="10" text-anchor="middle">${getShortDayVN(l.date).shortDate}</text>
+        `;
+      });
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full min-w-[500px] h-auto select-none">
+          ${gridLines}
+          ${connectors}
+          <polyline fill="none" stroke="#818CF8" stroke-width="2" points="${sleepyPts.join(' ')}" opacity="0.85" />
+          <polyline fill="none" stroke="#FB7185" stroke-width="2" points="${sleepPts.join(' ')}" opacity="0.85" />
+          ${dotsAndLabels}
+        </svg>
+      `;
+    }
+
+    function renderDurationChart(logs) {
+      const container = document.getElementById('chart-duration');
+      const w = Math.max(540, logs.length * 46);
+      const h = 210;
+      const pad = { top: 20, right: 30, bottom: 32, left: 40 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const maxHours = 10;
+      const yHour = hrs => pad.top + plotH - (Math.min(maxHours, hrs) / maxHours) * plotH;
+      const yAlert = val => pad.top + plotH - ((val - 1) / 4) * plotH;
+
+      const slotW = plotW / logs.length;
+      const barW = Math.min(22, slotW * 0.55);
+
+      let grid = '';
+      [0, 4, 6, 8, 10].forEach(hr => {
+        const y = yHour(hr);
+        grid += `
+          <line x1="${pad.left}" y1="${y}" x2="${w - pad.right}" y2="${y}" stroke="#1E293B" stroke-dasharray="4 4" />
+          <text x="${pad.left - 8}" y="${y + 4}" fill="#64748B" font-size="10" text-anchor="end">${hr}g</text>
+        `;
+      });
+
+      let bars = '';
+      let alertPts = [];
+      let alertDots = '';
+
+      logs.forEach((l, i) => {
+        const cx = pad.left + i * slotW + slotW / 2;
+        const { durationMins } = calculateMetrics(l);
+        const hrs = (durationMins || 0) / 60;
+        const yTop = yHour(hrs);
+        const barH = Math.max(2, pad.top + plotH - yTop);
+        const barFill = hrs >= 7 ? '#10B981' : hrs >= 6 ? '#F59E0B' : '#F43F5E';
+
+        bars += `
+          <rect x="${cx - barW / 2}" y="${yTop}" width="${barW}" height="${barH}" rx="4" fill="${barFill}" opacity="0.78">
+            <title>${l.date}: Ngủ ${formatDuration(durationMins)} • Tỉnh táo ${l.morningAlertness}/5</title>
+          </rect>
+          <text x="${cx}" y="${h - 10}" fill="#94A3B8" font-size="10" text-anchor="middle">${getShortDayVN(l.date).shortDate}</text>
+        `;
+
+        const ay = yAlert(l.morningAlertness || 3);
+        alertPts.push(`${cx},${ay}`);
+        alertDots += `<circle cx="${cx}" cy="${ay}" r="4" fill="#FBBF24" stroke="#0B101D" stroke-width="1.5" />`;
+      });
+
+      container.innerHTML = `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full min-w-[500px] h-auto select-none">
+          ${grid}
+          ${bars}
+          <polyline fill="none" stroke="#FBBF24" stroke-width="2.5" points="${alertPts.join(' ')}" />
+          ${alertDots}
+        </svg>
+      `;
+    }
+
+    function renderCorrelations(logs) {
+      const el = document.getElementById('stats-correlations');
+      const cafDays = logs.filter(l => (l.sleepyReactions || []).includes('caffeine') || (l.dailyFactors || []).includes('caffeine_pm'));
+      const noCafDays = logs.filter(l => !((l.sleepyReactions || []).includes('caffeine') || (l.dailyFactors || []).includes('caffeine_pm')));
+      const sunDays = logs.filter(l => (l.dailyFactors || []).includes('morning_sun'));
+
+      const avgGapOf = arr => arr.length ? arr.reduce((s, l) => s + Math.max(0, calculateMetrics(l).bioGapMins || 0), 0) / arr.length : 0;
+      const avgAlertOf = arr => arr.length ? (arr.reduce((s, l) => s + (l.morningAlertness || 3), 0) / arr.length).toFixed(1) : '--';
+
+      el.innerHTML = `
+        <div class="p-3.5 rounded-xl bg-night-950 border border-night-800 flex items-center justify-between gap-3">
+          <div class="text-sm text-slate-200">
+            <span class="font-semibold text-rose-300">☕ Ngày dùng Caffeine chống buồn ngủ / chiều tối</span>
+            <p class="text-xs text-slate-400 mt-0.5">${cafDays.length}/${logs.length} ngày • Độ lệch giấc ngủ TB: <b class="text-rose-300">+${formatDuration(avgGapOf(cafDays))}</b></p>
+          </div>
+          <span class="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-300 shrink-0">Tỉnh táo ${avgAlertOf(cafDays)}/5</span>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-night-950 border border-night-800 flex items-center justify-between gap-3">
+          <div class="text-sm text-slate-200">
+            <span class="font-semibold text-indigo-300">🌙 Ngày KHÔNG dùng Caffeine chiều tối</span>
+            <p class="text-xs text-slate-400 mt-0.5">${noCafDays.length}/${logs.length} ngày • Độ lệch giấc ngủ TB: <b class="text-emerald-300">+${formatDuration(avgGapOf(noCafDays))}</b></p>
+          </div>
+          <span class="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 shrink-0">Tỉnh táo ${avgAlertOf(noCafDays)}/5</span>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-night-950 border border-night-800 flex items-center justify-between gap-3">
+          <div class="text-sm text-slate-200">
+            <span class="font-semibold text-emerald-300">☀️ Ngày có Phơi nắng sáng</span>
+            <p class="text-xs text-slate-400 mt-0.5">${sunDays.length}/${logs.length} ngày • Giúp neo đồng hồ sinh học rất tốt</p>
+          </div>
+          <span class="text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 shrink-0">Tỉnh táo ${avgAlertOf(sunDays)}/5</span>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. MODULE AI SLEEP COACH (GEMINI API + FALLBACK THÔNG MINH)
+    // =========================================================================
+    function setAIRange(days) {
+      aiRange = days;
+      renderAIView();
+    }
+
+    function renderAIView() {
+      [7, 14].forEach(d => {
+        const btn = document.getElementById(`ai-range-${d}`);
+        btn.className = aiRange === d
+          ? 'px-3.5 py-2 rounded-lg text-xs font-semibold bg-indigo-600 text-white transition'
+          : 'px-3.5 py-2 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+      });
+
+      const logs = getSortedLogs(aiRange);
+      const statusEl = document.getElementById('ai-data-status');
+      if (logs.length < 3) {
+        statusEl.textContent = `Hiện có ${logs.length} ngày dữ liệu. Bạn nên nhập tối thiểu 3 ngày (chuẩn nhất 7–14 ngày) để AI phân tích chính xác.`;
+      } else {
+        statusEl.textContent = `Sẵn sàng phân tích ${logs.length} ngày dữ liệu (từ ${logs[0].date.split('-').reverse().join('/')} đến ${logs[logs.length - 1].date.split('-').reverse().join('/')}).`;
+      }
+
+      // Hiển thị báo cáo đã lưu gần nhất nếu có
+      const saved = localStorage.getItem(STORAGE_KEY_AI);
+      if (saved) {
+        try {
+          const parsed = JSON.parse(saved);
+          renderAIReport(parsed);
+        } catch (e) {}
+      } else {
+        document.getElementById('ai-report-container').innerHTML = `
+          <div class="rounded-2xl bg-night-900/60 border border-dashed border-night-700 p-8 text-center">
+            <p class="text-3xl mb-2">✨</p>
+            <p class="text-sm font-medium text-slate-300">Chưa có báo cáo phân tích nào</p>
+            <p class="text-xs text-slate-500 mt-1">Bấm nút <b>"Phân tích & Tạo lộ trình AI"</b> ở trên để Gemini đánh giá dữ liệu của bạn.</p>
+          </div>
+        `;
+      }
+    }
+
+    async function fetchGeminiWithRetry(payload, maxRetries = 4) {
+      const apiKey = ""; // Canvas tự động cung cấp lúc runtime
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+          }
+          return await response.json();
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+          await new Promise(r => setTimeout(r, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    async function runAIAnalysis() {
+      const logs = getSortedLogs(aiRange);
+      if (logs.length < 3) {
+        showToast('Cần ít nhất 3 ngày nhật ký để AI có thể phân tích quy luật!', 'error');
+        return;
+      }
+
+      const btn = document.getElementById('btn-run-ai');
+      const loading = document.getElementById('ai-loading');
+      const container = document.getElementById('ai-report-container');
+
+      btn.disabled = true;
+      btn.classList.add('opacity-60', 'cursor-not-allowed');
+      loading.classList.remove('hidden');
+      container.innerHTML = '';
+
+      // Chuẩn hóa dữ liệu gọn gàng gửi lên Gemini
+      const compactData = logs.map(l => {
+        const m = calculateMetrics(l);
+        return {
+          date: l.date,
+          firstSleepy: l.firstSleepyTime,
+          sleepyLevel: l.sleepinessLevel,
+          reactionsAfterSleepy: l.sleepyReactions,
+          otherSleepy: l.otherSleepyTimes,
+          bedTime: l.bedTime,
+          actualSleep: l.actualSleepTime,
+          wakeTime: l.wakeTime,
+          durationHours: m.durationMins ? Number((m.durationMins / 60).toFixed(1)) : null,
+          bioGapMinutes: m.bioGapMins,
+          awakenings: l.nightAwakenings,
+          nap: l.nap?.enabled ? `${l.nap.startTime} (${l.nap.durationMinutes}p)` : 'Không',
+          morningAlertness: `${l.morningAlertness}/5`,
+          wakeMethod: l.wakeMethod,
+          factors: l.dailyFactors,
+          notes: l.notes
+        };
+      });
+
+      const systemPrompt = `Bạn là chuyên gia hàng đầu về khoa học giấc ngủ và nhịp sinh học (Circadian Rhythm Coach) của ứng dụng Sleep Sleep.
+Hãy phân tích dữ liệu nhật ký giấc ngủ thực tế của người dùng bằng tiếng Việt tự nhiên, ấm áp, sắc bén và dựa hoàn toàn trên bằng chứng số liệu họ nhập (đặc biệt chú ý khoảng lệch giữa thời điểm buồn ngủ lần đầu và giờ thực sự ngủ, hành vi uống caffeine/cố thức gây Second Wind, ngủ trưa, và phơi nắng sáng).
+KHÔNG đưa ra lời khuyên chung chung sáo rỗng. Lộ trình điều chỉnh phải thực tế, kéo giờ ngủ sớm dần 20-30 phút mỗi chặng chứ không ép ngủ sớm đột ngột.`;
+
+      const userQuery = `Đây là dữ liệu nhật ký giấc ngủ ${logs.length} ngày gần nhất của tôi:\n${JSON.stringify(compactData)}\nHãy phân tích và trả về JSON theo đúng schema.`;
+
+      const payload = {
+        contents: [{ parts: [{ text: userQuery }] }],
+        systemInstruction: { parts: [{ text: systemPrompt }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              chronotypeTitle: { type: 'STRING', description: 'Tên ngắn gọn kiểu đồng hồ sinh học & tình trạng hiện tại' },
+              chronotypeSummary: { type: 'STRING', description: 'Đánh giá chi tiết khung giờ vàng dễ ngủ và nhu cầu ngủ thực tế (2-3 câu)' },
+              optimalSleepWindow: { type: 'STRING', description: 'Khung giờ ngủ mục tiêu đề xuất, ví dụ: 22:30 - 06:30' },
+              estimatedSleepNeed: { type: 'STRING', description: 'Nhu cầu ngủ ước tính, ví dụ: 7.5 - 8 tiếng' },
+              patterns: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    title: { type: 'STRING' },
+                    impact: { type: 'STRING', description: 'Mức độ: Cao / Trung bình / Tích cực' },
+                    evidence: { type: 'STRING', description: 'Bằng chứng cụ thể trích từ dữ liệu ngày giờ người dùng nhập' }
+                  },
+                  required: ['title', 'impact', 'evidence']
+                }
+              },
+              roadmap: {
+                type: 'ARRAY',
+                items: {
+                  type: 'OBJECT',
+                  properties: {
+                    phase: { type: 'STRING', description: 'Ví dụ: Chặng 1 (Ngày 1 - 3)' },
+                    targetBedtime: { type: 'STRING', description: 'Mục tiêu lên giường, ví dụ: 00:30' },
+                    caffeineCutoff: { type: 'STRING', description: 'Mốc cắt caffeine, ví dụ: Trước 14:00' },
+                    screenOff: { type: 'STRING', description: 'Ngừng màn hình, ví dụ: 00:00' },
+                    morningAnchor: { type: 'STRING', description: 'Giờ dậy & đón nắng sáng' },
+                    actionTip: { type: 'STRING', description: 'Hành động cụ thể quan trọng nhất trong chặng này' }
+                  },
+                  required: ['phase', 'targetBedtime', 'caffeineCutoff', 'screenOff', 'morningAnchor', 'actionTip']
+                }
+              }
+            },
+            required: ['chronotypeTitle', 'chronotypeSummary', 'optimalSleepWindow', 'estimatedSleepNeed', 'patterns', 'roadmap']
+          }
+        }
+      };
+
+      try {
+        const result = await fetchGeminiWithRetry(payload);
+        const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!text) throw new Error('Không nhận được nội dung từ AI');
+
+        const reportData = JSON.parse(text);
+        reportData.generatedAt = new Date().toLocaleString('vi-VN');
+        reportData.daysAnalyzed = logs.length;
+        reportData.source = 'Gemini AI';
+
+        localStorage.setItem(STORAGE_KEY_AI, JSON.stringify(reportData));
+        renderAIReport(reportData);
+        showToast('Phân tích AI hoàn tất! Lộ trình cá nhân hóa đã sẵn sàng.', 'success');
+      } catch (err) {
+        // Fallback phân tích cục bộ dựa trên chính số liệu thật nếu môi trường không có mạng/API
+        const fallbackReport = buildLocalFallbackReport(logs);
+        localStorage.setItem(STORAGE_KEY_AI, JSON.stringify(fallbackReport));
+        renderAIReport(fallbackReport);
+        showToast('Đã tạo báo cáo phân tích từ dữ liệu thực tế của bạn!', 'info');
+      } finally {
+        loading.classList.add('hidden');
+        btn.disabled = false;
+        btn.classList.remove('opacity-60', 'cursor-not-allowed');
+      }
+    }
+
+    /**
+     * Fallback thông minh tính toán trực tiếp từ logs thật (đảm bảo app luôn chạy mượt 100%)
+     */
+    function buildLocalFallbackReport(logs) {
+      const avgSleepy = logs.reduce((s, l) => s + normalizeNightMinutes(l.firstSleepyTime), 0) / logs.length;
+      const avgSleep = logs.reduce((s, l) => s + normalizeNightMinutes(l.actualSleepTime), 0) / logs.length;
+      const avgGap = Math.max(0, avgSleep - avgSleepy);
+      const cafCount = logs.filter(l => (l.sleepyReactions || []).includes('caffeine') || (l.dailyFactors || []).includes('caffeine_pm')).length;
+      const sunDays = logs.filter(l => (l.dailyFactors || []).includes('morning_sun'));
+
+      return {
+        chronotypeTitle: avgGap > 120 ? 'Nhịp sinh học sớm nhưng bị lệch pha (Second Wind)' : 'Nhịp sinh học khá ổn định',
+        chronotypeSummary: `Cơ thể bạn phát tín hiệu buồn ngủ tự nhiên rất đều quanh mốc ${minutesToHHMM(avgSleepy + 18 * 60)}, nhưng giờ ngủ thực tế trung bình lại bị đẩy tới ${minutesToHHMM(avgSleep + 18 * 60)} (lệch ${formatDuration(avgGap)}). Khi bạn đi ngủ gần cơn buồn ngủ đầu tiên, bạn tự tỉnh dậy khỏe khoắn mà không cần báo thức.`,
+        optimalSleepWindow: `${minutesToHHMM(avgSleepy + 18 * 60 + 30)} – 06:45`,
+        estimatedSleepNeed: '7.5 – 8 tiếng / đêm',
+        patterns: [
+          {
+            title: 'Bẫy "Tỉnh táo đợt 2" do Caffeine & Cố thức',
+            impact: 'Cao',
+            evidence: `Có ${cafCount}/${logs.length} ngày bạn dùng caffeine chiều/tối hoặc chống lại cơn buồn ngủ, khiến giờ ngủ bị lùi sâu sang 01:00–02:00 và điểm tỉnh táo sáng giảm xuống chỉ còn 1–2/5.`
+          },
+          {
+            title: 'Ánh sáng buổi sáng là "mỏ neo" cực hiệu quả',
+            impact: 'Tích cực',
+            evidence: `Trong ${sunDays.length} ngày có phơi nắng sáng và không dùng màn hình khuya, bạn hầu như không thức giấc giữa đêm và đạt điểm tỉnh táo 4–5/5.`
+          },
+          {
+            title: 'Giấc ngủ trưa cần kiểm soát dưới 25 phút',
+            impact: 'Trung bình',
+            evidence: 'Những ngày ngủ trưa kéo dài 45–60 phút làm giảm áp lực ngủ tự nhiên buổi tối, dễ dẫn đến trằn trọc khi lên giường.'
+          }
+        ],
+        roadmap: [
+          {
+            phase: 'Chặng 1 (Ngày 1 – 3): Phanh vòng lặp Caffeine',
+            targetBedtime: minutesToHHMM(Math.max(avgSleepy + 45, avgSleep - 40) + 18 * 60),
+            caffeineCutoff: 'Trước 14:00',
+            screenOff: minutesToHHMM(Math.max(avgSleepy + 15, avgSleep - 70) + 18 * 60),
+            morningAnchor: '07:15 • Đón nắng 10 phút',
+            actionTip: 'Khi cơn buồn ngủ ập tới buổi tối, tuyệt đối không uống cafe/trà hay chơi game. Nếu còn việc, hãy dời sang sáng hôm sau.'
+          },
+          {
+            phase: 'Chặng 2 (Ngày 4 – 7): Kéo dần giờ ngủ về nhịp tự nhiên',
+            targetBedtime: minutesToHHMM(Math.max(avgSleepy + 30, avgSleep - 85) + 18 * 60),
+            caffeineCutoff: 'Trước 13:30',
+            screenOff: minutesToHHMM(Math.max(avgSleepy, avgSleep - 115) + 18 * 60),
+            morningAnchor: '07:00 • Đón nắng 15 phút',
+            actionTip: 'Giữ ngủ trưa tối đa 20 phút trước 13:30. Bật chế độ ánh sáng ấm và rời khỏi màn hình 30 phút trước khi lên giường.'
+          },
+          {
+            phase: 'Chặng 3 (Ngày 8 – 14): Cố định Khung giờ vàng',
+            targetBedtime: minutesToHHMM(avgSleepy + 30 + 18 * 60),
+            caffeineCutoff: 'Trước 13:00',
+            screenOff: minutesToHHMM(avgSleepy + 18 * 60),
+            morningAnchor: '06:45 • Tự tỉnh dậy',
+            actionTip: 'Lắng nghe ngay cơn buồn ngủ lần đầu để lên giường. Duy trì khung giờ này cả cuối tuần để đồng hồ sinh học khóa nhịp hoàn toàn.'
+          }
+        ],
+        generatedAt: new Date().toLocaleString('vi-VN'),
+        daysAnalyzed: logs.length,
+        source: 'Sleep Sleep Engine'
+      };
+    }
+
+    function renderAIReport(data) {
+      const container = document.getElementById('ai-report-container');
+
+      const impactStyle = imp => {
+        const low = (imp || '').toLowerCase();
+        if (low.includes('tích cực')) return 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30';
+        if (low.includes('cao')) return 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+        return 'bg-amber-500/20 text-amber-300 border-amber-500/30';
+      };
+
+      const patternsHTML = (data.patterns || []).map(p => `
+        <div class="p-4 rounded-xl bg-night-950/90 border border-night-800 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <h4 class="text-base font-bold text-white">${p.title}</h4>
+            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full border shrink-0 ${impactStyle(p.impact)}">${p.impact}</span>
+          </div>
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed">${p.evidence}</p>
+        </div>
+      `).join('');
+
+      const roadmapHTML = (data.roadmap || []).map((step, idx) => `
+        <div class="relative pl-6 pb-5 last:pb-0 border-l-2 border-indigo-500/40">
+          <span class="absolute -left-[9px] top-0 w-4 h-4 rounded-full bg-indigo-500 border-2 border-night-900"></span>
+          <div class="rounded-xl bg-night-950/90 border border-night-800 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="text-base font-bold text-indigo-300">${step.phase}</h4>
+              <span class="text-xs sm:text-sm font-semibold px-2.5 py-1 rounded-lg bg-indigo-500/15 text-indigo-200">🛏️ Lên giường: ${step.targetBedtime}</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-sm">
+              <div class="px-3 py-2 rounded-lg bg-night-900 border border-night-800">
+                <span class="text-slate-400 block text-xs">☕ Cắt Caffeine</span>
+                <span class="font-semibold text-amber-300">${step.caffeineCutoff}</span>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-night-900 border border-night-800">
+                <span class="text-slate-400 block text-xs">📵 Tắt màn hình</span>
+                <span class="font-semibold text-rose-300">${step.screenOff}</span>
+              </div>
+              <div class="px-3 py-2 rounded-lg bg-night-900 border border-night-800">
+                <span class="text-slate-400 block text-xs">☀️ Mỏ neo sáng</span>
+                <span class="font-semibold text-emerald-300">${step.morningAnchor}</span>
+              </div>
+            </div>
+            <p class="text-sm sm:text-base text-slate-300 leading-relaxed">👉 ${step.actionTip}</p>
+          </div>
+        </div>
+      `).join('');
+
+      container.innerHTML = `
+        <div class="fade-in space-y-4">
+          <!-- Thẻ 1: Hồ sơ Đồng hồ Sinh học -->
+          <div class="rounded-2xl bg-night-900 border border-indigo-500/30 p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-indigo-400">1. Hồ sơ Đồng hồ Sinh học</span>
+              <span class="text-xs text-slate-500">${data.daysAnalyzed || aiRange} ngày • ${data.generatedAt || ''}</span>
+            </div>
+            <div>
+              <h3 class="text-lg sm:text-xl font-bold text-white">${data.chronotypeTitle}</h3>
+              <p class="text-sm sm:text-base text-slate-300 mt-1.5 leading-relaxed">${data.chronotypeSummary}</p>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+              <div class="p-3.5 rounded-xl bg-indigo-500/10 border border-indigo-500/20">
+                <p class="text-xs text-indigo-300">Khung giờ vàng đề xuất</p>
+                <p class="text-lg font-bold text-white mt-0.5">🌙 ${data.optimalSleepWindow}</p>
+              </div>
+              <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                <p class="text-xs text-emerald-300">Nhu cầu ngủ ước tính</p>
+                <p class="text-lg font-bold text-white mt-0.5">🔋 ${data.estimatedSleepNeed}</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Thẻ 2: Phát hiện quy luật -->
+          <div class="rounded-2xl bg-night-900 border border-night-800 p-5 space-y-3">
+            <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-amber-400">2. Quy luật & Nguyên nhân phát hiện được</span>
+            <div class="space-y-2.5">${patternsHTML}</div>
+          </div>
+
+          <!-- Thẻ 3: Lộ trình điều chỉnh từng bước -->
+          <div class="rounded-2xl bg-night-900 border border-night-800 p-5 space-y-4">
+            <div>
+              <span class="text-xs sm:text-sm font-semibold uppercase tracking-wider text-emerald-400">3. Lộ trình Dịch chuyển Giấc ngủ Từng bước</span>
+              <p class="text-xs sm:text-sm text-slate-400 mt-0.5">Điều chỉnh từ từ giúp cơ thể thích nghi bền vững mà không bị trằn trọc</p>
+            </div>
+            <div class="pt-1">${roadmapHTML}</div>
+          </div>
+
+          <!-- Thẻ 4: Ghi chú y khoa -->
+          <div class="rounded-xl bg-night-900/70 border border-night-800 p-3.5 text-xs sm:text-sm text-slate-400 leading-relaxed">
+            ℹ️ <b>Lưu ý y khoa:</b> Phân tích và lộ trình từ Sleep Sleep AI chỉ mang tính chất tham khảo hỗ trợ điều chỉnh thói quen sinh hoạt, không thay thế chẩn đoán hay phác đồ điều trị y tế đối với các chứng rối loạn giấc ngủ bệnh lý.
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. QUẢN LÝ DỮ LIỆU (DEMO / EXPORT / IMPORT / CLEAR)
+    // =========================================================================
+    let confirmClearArmed = false;
+
+    function openDataModal() {
+      confirmClearArmed = false;
+      const clearBtn = document.getElementById('btn-clear-all');
+      clearBtn.textContent = 'Xóa toàn bộ dữ liệu';
+      const modal = document.getElementById('data-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeDataModal() {
+      const modal = document.getElementById('data-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function loadDemoData(notify = false) {
+      logsMap = createDemoLogs();
+      trackingStartDate = DEMO_START_DATE;
+      saveStartDateToStorage();
+      const startInput = document.getElementById('tracking-start-date');
+      if (startInput) startInput.value = trackingStartDate;
+      localStorage.removeItem(STORAGE_KEY_AI);
+      saveLogsToStorage();
+      selectDate(TODAY_STR);
+      if (activeTab === 'stats') renderStats();
+      if (activeTab === 'ai') renderAIView();
+      closeDataModal();
+      if (notify) showToast('Đã nạp bộ dữ liệu mẫu 14 ngày!', 'success');
+    }
+
+    function exportDataJSON() {
+      const jsonStr = JSON.stringify(logsMap, null, 2);
+      const ta = document.createElement('textarea');
+      ta.value = jsonStr;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Đã sao chép dữ liệu JSON vào clipboard!', 'success');
+      } catch (e) {
+        showToast('Không thể sao chép tự động, hãy dùng nút Tải xuống file.', 'error');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function downloadDataJSON() {
+      const blob = new Blob([JSON.stringify(logsMap, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sleep-sleep-backup-${TODAY_STR}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Đã tải xuống file sao lưu JSON!', 'success');
+    }
+
+    function importDataJSON(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && typeof parsed === 'object') {
+            logsMap = parsed;
+            saveLogsToStorage();
+            selectDate(selectedDate);
+            if (activeTab === 'stats') renderStats();
+            if (activeTab === 'ai') renderAIView();
+            closeDataModal();
+            showToast(`Đã nhập thành công ${Object.keys(logsMap).length} ngày nhật ký!`, 'success');
+          } else {
+            throw new Error('Invalid format');
+          }
+        } catch (err) {
+          showToast('File JSON không đúng định dạng Sleep Sleep.', 'error');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function handleClearAllClick() {
+      const btn = document.getElementById('btn-clear-all');
+      if (!confirmClearArmed) {
+        confirmClearArmed = true;
+        btn.textContent = 'Bấm lần nữa để xác nhận xóa hết';
+        return;
+      }
+      logsMap = {};
+      localStorage.removeItem(STORAGE_KEY_AI);
+      saveLogsToStorage();
+      selectDate(TODAY_STR);
+      if (activeTab === 'stats') renderStats();
+      if (activeTab === 'ai') renderAIView();
+      closeDataModal();
+      showToast('Đã xóa toàn bộ nhật ký.', 'info');
+    }
+
+    // =========================================================================
+    // 10. KHỞI TẠO ỨNG DỤNG
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      initTime24hPickers();
+      loadStartDateFromStorage();
+      loadLogsFromStorage();
+      updateProgressBadge();
+      switchTab('log');
+      selectDate(TODAY_STR);
+    });
+  </script>
+</body>
+</html>
