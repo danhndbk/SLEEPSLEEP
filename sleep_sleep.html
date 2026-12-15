@@ -810,7 +810,7 @@
     }
 
     /**
-     * Khởi tạo toàn bộ bộ chọn thời gian chuẩn 24h (00:00 - 23:59), không chọn sẵn mặc định
+     * Khởi tạo toàn bộ bộ chọn thời gian chuẩn 24h (phút cách nhau 5 phút), không chọn sẵn mặc định
      */
     function initTime24hPickers() {
       const hourOptions = '<option value="">--</option>' + Array.from({ length: 24 }, (_, i) => {
@@ -818,8 +818,9 @@
         return `<option value="${v}">${v}</option>`;
       }).join('');
 
-      const minuteOptions = '<option value="">--</option>' + Array.from({ length: 60 }, (_, i) => {
-        const v = String(i).padStart(2, '0');
+      // Chỉ hiển thị các mốc phút cách nhau 5 phút (00, 05, 10, ..., 55)
+      const minuteOptions = '<option value="">--</option>' + Array.from({ length: 12 }, (_, i) => {
+        const v = String(i * 5).padStart(2, '0');
         return `<option value="${v}">${v}</option>`;
       }).join('');
 
@@ -839,7 +840,7 @@
                 ${hourOptions}
               </select>
               <span class="text-slate-500 font-bold select-none">:</span>
-              <select id="${id}_m" aria-label="Phút (00 đến 59)" class="time-select-24h font-semibold outline-none text-center px-1">
+              <select id="${id}_m" aria-label="Phút (mốc 5 phút)" class="time-select-24h font-semibold outline-none text-center px-1">
                 ${minuteOptions}
               </select>
             </div>
@@ -864,7 +865,7 @@
     }
 
     /**
-     * Gán giá trị HH:mm cho bộ chọn giờ chuẩn 24h (hỗ trợ để trống)
+     * Đồng bộ giá trị HH:mm vào bộ chọn 24h (làm tròn phút về mốc 5 phút gần nhất)
      */
     function setTime24hValue(id, hhmm) {
       const hiddenInput = document.getElementById(id);
@@ -880,7 +881,9 @@
 
       const [hRaw, mRaw] = hhmm.split(':');
       const h = String(Math.min(23, Math.max(0, parseInt(hRaw, 10) || 0))).padStart(2, '0');
-      const m = String(Math.min(59, Math.max(0, parseInt(mRaw, 10) || 0))).padStart(2, '0');
+      const mClamped = Math.min(59, Math.max(0, parseInt(mRaw, 10) || 0));
+      const mStep = Math.min(55, Math.round(mClamped / 5) * 5);
+      const m = String(mStep).padStart(2, '0');
 
       if (hiddenInput) hiddenInput.value = `${h}:${m}`;
       if (hSel) hSel.value = h;
